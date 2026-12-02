@@ -78,6 +78,9 @@ async function autoOpen(){
  if(box.width)lastPackBox={left:box.left,top:box.top,width:box.width,height:box.height};
  const origin=lastPackBox||{left:innerWidth/2-103,top:innerHeight/2-193.5,width:206,height:387};
  const clone=original.cloneNode(true);clone.removeAttribute('id');clone.querySelector('#tearTop')?.classList.add('stage-tear-top');clone.querySelector('#tearLine')?.remove();clone.querySelector('#tearGlow')?.remove();clone.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));clone.className='pack stage-pack'+(selected===0?' rainbow':'');
+ const top=clone.querySelector('.stage-tear-top');const intact=top.cloneNode(true);top.classList.add('cut-flap');intact.classList.add('intact-flap');top.after(intact);
+ const back=document.createElement('div');back.className='emerging-card card back';back.style.setProperty('--rarity',FX.colors[s-1]);back.innerHTML=`<div class="back-art">${emblem()}<b>チャルダッシュ</b><small>小さいエチュード</small></div>`;clone.prepend(back);
+ const gap=document.createElement('div');gap.className='cut-gap';clone.insertBefore(gap,top);
  const mouth=document.createElement('div');mouth.className='mouth-light';clone.append(mouth);
  const slot=stage.querySelector('.stage-pack-slot');slot.innerHTML='';slot.append(clone);
  const dest=clone.getBoundingClientRect(),centerX=dest.left+dest.width/2,centerY=dest.top+dest.height/2;
@@ -101,10 +104,10 @@ async function autoOpen(){
  function animateCut(ms){if(state.auto||state.finished)return;touch();const from=state.progress,start=performance.now();state.auto={from,start,ms}}
  function finish(){if(state.finished)return;state.finished=true;state.auto=null;update(1);stage.classList.add('cut-complete');Sound.snip();if(cutPointer){try{stage.releasePointerCapture(cutPointer.id)}catch{}cutPointer=null}}
  stage.onpointerdown=e=>{if(state.finished||state.auto||cutPointer)return;const r=clone.getBoundingClientRect(),y=r.top+r.height*.085;if(e.clientX<r.left-30||e.clientX>r.right+30||Math.abs(e.clientY-y)>70)return;haptic(10);touch();cutDownId=e.pointerId;cutPointer={id:e.pointerId,x:e.clientX,start:e.clientX,time:performance.now(),speed:0};stage.setPointerCapture(e.pointerId);stage.classList.add('cut-active')};
- stage.onpointermove=e=>{if(!cutPointer||cutPointer.id!==e.pointerId)return;const now=performance.now(),dx=e.clientX-cutPointer.x,dt=Math.max(1,now-cutPointer.time);cutPointer.speed=dx/dt;cutPointer.x=e.clientX;cutPointer.time=now;if(!state.dir&&Math.abs(e.clientX-cutPointer.start)>=6){state.dir=Math.sign(e.clientX-cutPointer.start);state.justDirected=true;cut.classList.toggle('leftward',state.dir<0);stage.classList.toggle('leftward',state.dir<0)}if(state.dir){const d=Math.max(0,(state.justDirected?e.clientX-cutPointer.start:dx)*state.dir);state.justDirected=false;state.distance+=d;if(d>0){const box=cut.getBoundingClientRect(),pos=(state.dir>0?e.clientX-box.left:box.right-e.clientX)/box.width;update(Math.max(state.progress,Math.min(1,pos)))}while(state.distance>=10){Sound.cut(state.progress);sparks();state.distance-=10}if(state.progress>=.92)animateCut(140)}};
- function release(e,cancelled=false){if(!cutPointer||cutPointer.id!==e.pointerId)return;const fresh=performance.now()-cutPointer.time<=80,speed=cutPointer.speed*(state.dir||1);cutPointer=null;stage.classList.remove('cut-active');if(!cancelled&&fresh&&state.progress>=.35&&speed>=1.2)animateCut(140)}
+ stage.onpointermove=e=>{if(!cutPointer||cutPointer.id!==e.pointerId)return;const now=performance.now(),dx=e.clientX-cutPointer.x,dt=Math.max(1,now-cutPointer.time);cutPointer.speed=dx/dt;cutPointer.x=e.clientX;cutPointer.time=now;if(!state.dir&&Math.abs(e.clientX-cutPointer.start)>=6){state.dir=Math.sign(e.clientX-cutPointer.start);state.justDirected=true;cut.classList.toggle('leftward',state.dir<0);stage.classList.toggle('leftward',state.dir<0)}if(state.dir){const d=Math.max(0,(state.justDirected?e.clientX-cutPointer.start:dx)*state.dir);state.justDirected=false;state.distance+=d;if(d>0){const box=cut.getBoundingClientRect(),pos=(state.dir>0?e.clientX-box.left:box.right-e.clientX)/box.width;update(Math.max(state.progress,Math.min(1,pos)))}while(state.distance>=10){Sound.cut(state.progress);sparks();state.distance-=10}if(state.progress>=.97)finish()}};
+ function release(e){if(!cutPointer||cutPointer.id!==e.pointerId)return;cutPointer=null;stage.classList.remove('cut-active')}
  stage.onpointerup=e=>release(e);stage.onpointercancel=e=>release(e,true);
- stage.onkeydown=e=>{if(!state.finished&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(!state.dir)state.dir=1;animateCut(700)}};
+ stage.onkeydown=e=>{if(!state.finished&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(!state.dir)state.dir=1;animateCut(1200)}};
  while(epoch===openingEpoch){
   const now=performance.now();if(state.auto){const a=state.auto;update(a.from+(1-a.from)*Math.min(1,(now-a.start)/a.ms));if(now-a.start>=a.ms)finish()}
   if(state.level<count&&state.progress>=thresholds[state.level]&&now-state.lastLevel>=300){state.level++;levelUp(state.level)}
@@ -113,11 +116,14 @@ async function autoOpen(){
  }
  cutState=null;
  if(epoch!==openingEpoch)return;
- await stageWait(120,epoch);
+ if(!skipOpening){
+  stage.style.setProperty('--rise-ms',`${[0,500,600,800,1000,1200][s]}ms`);stage.classList.add('emerge');Sound.slide([0,500,600,800,1000,1200][s]*factor);
+  await stageWait([0,500,600,800,1000,1200][s],epoch,true);
+ }
  if(epoch!==openingEpoch)return;
  if(!skipOpening&&holds[s]){stage.classList.add('peak');Sound.stopAll();await stageWait(holds[s],epoch,true)}
  if(epoch!==openingEpoch)return;
- if(!skipOpening){stage.classList.remove('peak');stage.classList.add('tear');Sound.stopAll();Sound.tear();await stageWait(tearDuration,epoch,true)}
+ if(!skipOpening){stage.classList.remove('peak');stage.classList.add('tear');Sound.stopAll();Sound.tear();await stageWait(200,epoch,true)}
  if(epoch!==openingEpoch)return;
  clone.remove();stage.classList.remove('focused','peak');
  if(s>=3&&!skipOpening){

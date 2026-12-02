@@ -46,6 +46,7 @@ window.Sound = (() => {
     lastRub = ctx.currentTime; noise(.035 + Math.min(.025, Math.abs(speed) * .004), 1200, 2200, .06);
   }
   function cut(progress) { const f=900+2600*progress; noise(.03, f, f, .05+.04*progress); }
+  function slide(ms) { noise(ms/1000, 300, 1800, .05); }
   function snip() { noise(.05, 4000, 4000, .09); }
   function level(n) { tone([442*2**(-14/12), 442*2**(-7/12), 442, 442*2**(7/12)][Math.min(3, Math.max(0, n-1))], .18, .12, 'triangle'); }
   function swell() { tone(85, .28, .13, 'sine', 0, 115); }
@@ -59,5 +60,5 @@ window.Sound = (() => {
     [523.25, 659.25, 783.99].slice(0,Math.min(3,star)).forEach((f,i) => tone(f, star === 5 ? 1.0 : .55, .09, 'triangle', i*.025));
     if (star === 5) [1047, 1175, 1319, 1568, 2093].forEach((f,i) => tone(f, .65, .045, 'sine', .12 + i*.085));
   }
-  return {unlock, toggle, stopAll, beep, setActive(value){active=value;if(!active)stopAll()}, get activeCount(){return sources.size}, get enabled(){ return enabled; }, rub, cut, snip, level, swell, tear, whoosh, flip, slam, hit, swipe};
+  return {unlock, toggle, stopAll, beep, setActive(value){active=value;if(!active)stopAll()}, get activeCount(){return sources.size}, get enabled(){ return enabled; }, rub, cut, slide, snip, level, swell, tear, whoosh, flip, slam, hit, swipe};
 })();

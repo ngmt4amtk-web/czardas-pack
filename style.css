@@ -175,3 +175,55 @@
 @keyframes cut-flash{from{height:5px;filter:brightness(2);box-shadow:0 0 18px 5px var(--glow,#fff)}to{height:3px}}
 .cut-hint{position:absolute;top:calc(50% + min(32vw, 150px, 16.495vh) * 1.88 + 18px);color:white;text-align:center;font-weight:bold;white-space:nowrap}.cut-touched .cut-hint{display:none}
 .leftward.tear .stage-tear-top{animation-name:stage-top-left}@keyframes stage-top-left{to{transform:translate(-120px,-170px) rotate(-45deg);opacity:0}}
+
+/* R7: the seam, flap and card are driven by the same cut progress. */
+.stage-pack .film {clip-path:polygon(0 0,calc(var(--cut-progress,0)*100%) 0,calc(var(--cut-progress,0)*100%) 8.5%,0 8.5%,0 100%,100% 100%,100% 0)}
+.leftward .stage-pack .film {clip-path:polygon(0 0,calc((1 - var(--cut-progress,0))*100%) 0,calc((1 - var(--cut-progress,0))*100%) 8.5%,100% 8.5%,100% 100%,0 100%)}
+.stage-pack .stage-tear-top {inset:0;transform:none;clip-path:inset(0 0 91.5% 0)}
+.stage-pack .cut-flap {clip-path:inset(0 calc((1 - var(--cut-progress,0))*100%) 91.5% 0);transform-origin:calc(var(--cut-progress,0)*100%) 8.5%;transform:translateY(calc((-2px - 4px * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100))) rotate(calc((-6deg - 24deg * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100)));filter:drop-shadow(0 3px 2px #0008)}
+.stage-pack .intact-flap {clip-path:inset(0 0 91.5% calc(var(--cut-progress,0)*100%));transform:none}
+.leftward .stage-pack .cut-flap {clip-path:inset(0 0 91.5% calc((1 - var(--cut-progress,0))*100%));transform-origin:calc((1 - var(--cut-progress,0))*100%) 8.5%;transform:translateY(calc((-2px - 4px * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100))) rotate(calc((6deg + 24deg * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100)))}
+.leftward .stage-pack .intact-flap {clip-path:inset(0 calc(var(--cut-progress,0)*100%) 91.5% 0);transform:none}
+.cut-gap {position:absolute;top:calc(8.5% - 14px * var(--cut-progress,0));left:0;width:calc(100% * var(--cut-progress,0));height:calc(14px * var(--cut-progress,0));background:#17121d;box-shadow:0 0 12px var(--glow);overflow:hidden}
+.leftward .cut-gap {left:auto;right:0}
+.cut-gap:after {content:'';position:absolute;bottom:0;left:7%;width:86%;height:calc(10px * var(--cut-progress,0));background:#fffdf6;border:2px solid var(--glow);border-radius:8px 8px 0 0;box-shadow:0 0 8px var(--glow)}
+.stage-pack .cut-leak {top:calc(8.5% - 14px);height:20px;opacity:var(--cut-progress,0);pointer-events:none}
+.emerging-card.card {position:absolute;z-index:-1;left:7%;top:8.5%;width:86%;height:auto;aspect-ratio:2/3;transform:translateY(0);box-shadow:0 0 15px var(--rarity);overflow:hidden;visibility:hidden}
+.emerge .emerging-card {visibility:visible;animation:card-rise calc(var(--rise-ms) * var(--motion,1)) ease-out forwards}
+@keyframes card-rise {to{transform:translateY(-100%)}}
+.emerge .stage-pack .film {animation:pack-sink calc(var(--rise-ms) * var(--motion,1)) ease-out forwards}
+@keyframes pack-sink {to{transform:translateY(40px);filter:brightness(.8)}}
+.cut-complete .cut-flap {animation:flap-fall calc(450ms * var(--motion,1)) ease-in forwards}
+@keyframes flap-fall {to{translate:120px 180px;rotate:100deg;opacity:0}}
+.leftward.cut-complete .cut-flap {animation-name:flap-fall-left}
+@keyframes flap-fall-left {to{translate:-120px 180px;rotate:-100deg;opacity:0}}
+.cut-complete .intact-flap {visibility:hidden}
+.peak .emerging-card {filter:drop-shadow(0 0 18px var(--rarity));animation:peak-card 80ms infinite alternate}
+@keyframes peak-card {from{transform:translateY(-100%) translateX(-1px)}to{transform:translateY(-100%) translateX(1px)}}
+@media(prefers-reduced-motion:reduce){.peak .emerging-card{animation:none;transform:translateY(-100%)}}
+/* In screen coordinates a positive rotation lifts the left end of the flap. */
+.stage-pack .cut-flap {rotate:calc((12deg + 48deg * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100))}
+.leftward .stage-pack .cut-flap {rotate:calc((-12deg - 48deg * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100))}
+.stage-pack .film {clip-path:polygon(calc(var(--cut-progress,0)*100%) 0,100% 0,100% 100%,0 100%,0 8.5%,calc(var(--cut-progress,0)*100%) 8.5%)}
+.leftward .stage-pack .film {clip-path:polygon(0 0,calc((1 - var(--cut-progress,0))*100%) 0,calc((1 - var(--cut-progress,0))*100%) 8.5%,100% 8.5%,100% 100%,0 100%)}
+.emerge .stage-pack {translate:0 90px;transition:translate calc(var(--rise-ms) * var(--motion,1)) ease-out}
+.stage-pack .cut-flap {rotate:none;transform:translateY(calc((-2px - 4px * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100))) rotate(calc((6deg + 24deg * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100)))}
+.leftward .stage-pack .cut-flap {rotate:none;transform:translateY(calc((-2px - 4px * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100))) rotate(calc((-6deg - 24deg * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100)))}
+.emerge .cut-gap,.emerge .cut-leak,.emerge .stage-cut {translate:0 40px;transition:translate calc(var(--rise-ms) * var(--motion,1)) ease-out}
+.peak .emerging-card {animation:card-rise calc(var(--rise-ms) * var(--motion,1)) ease-out forwards,peak-shiver 80ms infinite alternate}
+@keyframes peak-shiver {from{translate:-1px 0}to{translate:1px 0}}
+@media(prefers-reduced-motion:reduce){.peak .emerging-card{animation:card-rise calc(var(--rise-ms) * var(--motion,1)) ease-out forwards;translate:none}}
+.emerge.tear .stage-pack .film {animation:stage-drop calc(200ms * var(--motion,1)) forwards}
+.emerge.tear .mouth-light {top:-30%}
+/* R7 司令塔: 口が暗い背景に溶けて見えなかったので、中の光の色を地にし、隙間とカードの頭を少し大きくする。 */
+.cut-gap {top:calc(8.5% - 20px * var(--cut-progress,0));height:calc(20px * var(--cut-progress,0));background:linear-gradient(to top,color-mix(in srgb,var(--glow,#fff) 75%,#fff) 0%,color-mix(in srgb,var(--glow,#fff) 45%,#1a1422) 55%,#1a1422 100%);border-radius:3px 3px 0 0;z-index:1}
+.cut-gap:after {height:calc(14px * var(--cut-progress,0));background:linear-gradient(#fffef9,#ece6f3);box-shadow:0 0 10px 2px var(--glow)}
+.stage-pack .cut-leak {opacity:calc(var(--cut-progress,0) * .6)}
+.stage-pack .cut-flap,.stage-pack .intact-flap {z-index:2}
+/* R7 司令塔（Sol 点検の直し）: 本体だけ40px下げると、出切ったカードの下端と袋の口が離れて見えた。袋は全体で下げ、本体は暗くするだけにする。 */
+@keyframes pack-sink {to{filter:brightness(.8)}}
+.emerge .cut-gap,.emerge .cut-leak,.emerge .stage-cut {translate:none}
+/* 動きを減らす設定でも、せり上がりは一瞬にせず時間×0.35（--motion）で見せる。 */
+@media(prefers-reduced-motion:reduce){.emerge .emerging-card,.peak .emerging-card{animation-duration:calc(var(--rise-ms) * var(--motion,1))!important}}
+/* R7 司令塔: 出切ったカードの上が画面の外へ切れていたので、せり上がる間に袋ごと下を支点に小さくして画面に収める。 */
+.emerge .stage-pack {transform-origin:50% 100%;scale:.78;transition:translate calc(var(--rise-ms) * var(--motion,1)) ease-out,scale calc(var(--rise-ms) * var(--motion,1)) ease-out}

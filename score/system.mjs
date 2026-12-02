@@ -1,7 +1,7 @@
 // 段に組んだ五線。score.mjs の元データを、渡された幅に合わせて複数段の SVG 文字列にする。
 // 音・指・弦・ポジションは score.mjs と marks.mjs の値だけを使い、新しい運指は作らない。
 import {STRINGS, diatonic, pitchLabel} from './score.mjs';
-import {CLEF_PATH, SHARP_PATH, NATURAL_PATH, FLAGS, NOTEHEAD_BLACK, NOTEHEAD_HALF} from './glyphs.mjs';
+import {CLEF_PATH, SHARP_PATH, NATURAL_PATH, FLAT_PATH, FLAGS, NOTEHEAD_BLACK, NOTEHEAD_HALF, REST_WHOLE, REST_HALF, REST_QUARTER, REST_8TH, REST_16TH, AUG_DOT, FERMATA_ABOVE, TIME_2, TIME_4} from './glyphs.mjs';
 import {markFor, POSITION_NAMES} from './marks.mjs';
 
 const FONT = "system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif";
@@ -16,7 +16,7 @@ const LEDGER = '#53634f';
 
 const PER_NOTE = 34;       // 1段に入れる量の目安（音1つ）
 const HEAD = 62;           // ト音記号＋調号の幅
-const TIME_W = 16;         // 拍子記号の幅
+const TIME_W = 30;         // 拍子記号の幅（Bravura の数字は1字が約22px）
 const LEAD = 12;           // 段の左端から最初の音まで
 const RIGHT_PAD = 10;
 const STAFF_LEFT = 6;
@@ -45,14 +45,24 @@ const r2 = v => {
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const line = (a, b, c, d, attrs = '') => `<line x1="${r2(a)}" y1="${r2(b)}" x2="${r2(c)}" y2="${r2(d)}" ${attrs}/>`;
 const text = (x, y, t, attrs = '') => `<text x="${r2(x)}" y="${r2(y)}" ${attrs}>${esc(t)}</text>`;
-const flatGlyph = (x, y, s = 1) =>
-  `<path d="M${r2(x)} ${r2(y - 20 * s)}v${r2(27 * s)} Q${r2(x + 15 * s)} ${r2(y - 5 * s)} ${r2(x)} ${r2(y + 2 * s)}" fill="none" stroke="currentColor" stroke-width="1.9"/>`;
+// フラットは Bravura の形（手描きの線だと細く曲がって見えた。本人 2026-12-02「八分休符とか変だよやはり」）。
+const flatGlyph = (x, y, s = 10) => `<path class="flat-glyph" d="${FLAT_PATH}" transform="translate(${r2(x)} ${r2(y)}) scale(${s})" fill="currentColor"/>`;
 
-function restGlyph(x, y, beats) {
-  if (beats >= 2) return `<rect x="${r2(x - 10)}" y="${r2(y + 13)}" width="20" height="6" fill="currentColor"/>`;
-  const dot = beats === 1.5 || beats === .75 ? `<circle class="rest-dot" cx="${r2(x + 15)}" cy="${r2(y - 5)}" r="2.1" fill="currentColor"/>` : '';
-  if (beats >= 1) return `<path d="M${r2(x - 4)} ${r2(y - 34)}l10 14 -11 13 10 12q-15 -6 -10 8q-13 -13 1 -20l-6 -9 8 -9z" fill="currentColor"/>${dot}`;
-  return `<circle cx="${r2(x - 5)}" cy="${r2(y - 16)}" r="5" fill="currentColor"/><path d="M${r2(x - 4)} ${r2(y + 13)}q8 5 12 -10l-9 37" fill="none" stroke="currentColor" stroke-width="2"/>${beats <= .25 ? `<circle cx="${r2(x - 7)}" cy="${r2(y - 6)}" r="4" fill="currentColor"/><path d="M${r2(x - 6)} ${r2(y - 3)}q8 5 11 -8" fill="none" stroke="currentColor" stroke-width="2"/>` : ''}${dot}`;
+// 休符は Bravura の形を、印刷の楽譜と同じ高さに置く（x は休符の中心）。
+// 全休符は第4線から下がり、2分休符は第3線の上に乗り、4分・8分・16分休符は第3線を原点にする。
+function restGlyph(x, staffTop, beats) {
+  const g = (d, w, y) => `<path d="${d}" transform="translate(${r2(x - w * SPACE / 2)} ${r2(y)}) scale(${SPACE})" fill="currentColor"/>`;
+  const mid = staffTop + 2 * SPACE;
+  let glyph, w;
+  if (beats >= 4 || beats === 'measure') { w = 1.128; glyph = g(REST_WHOLE, w, staffTop + SPACE); }
+  else if (beats >= 2) { w = 1.128; glyph = g(REST_HALF, w, mid); }
+  else if (beats >= 1) { w = 1.08; glyph = g(REST_QUARTER, w, mid); }
+  else if (beats >= .5) { w = .988; glyph = g(REST_8TH, w, mid); }
+  else { w = 1.28; glyph = g(REST_16TH, w, mid); }
+  // 付点は第3間（第3線と第4線の間）に置く。
+  const dotted = [3, 1.5, .75, .375].includes(beats);
+  const dot = dotted ? `<path class="rest-dot" d="${AUG_DOT}" transform="translate(${r2(x + w * SPACE / 2 + .35 * SPACE)} ${r2(staffTop + 1.5 * SPACE)}) scale(${SPACE})" fill="currentColor"/>` : '';
+  return glyph + dot;
 }
 
 // 調号の既定の音（D／Dm）と、小節ごとに戻す臨時記号の状態。
@@ -359,13 +369,14 @@ export function renderSystem(measures, cfg = {}) {
   // 段の頭: ト音記号・調号・（第1小節なら）拍子
   out += `<path class="clef" d="${CLEF_PATH}" transform="translate(4 ${r2(staffBottom - 12)}) scale(12)" fill="${INK}"/>`;
   if (first.key === 'Dm') {
-    out += `<g color="${INK}" class="key-signature">${flatGlyph(38, staffTop + 24)}</g>`;
+    out += `<g color="${INK}" class="key-signature">${flatGlyph(36, staffTop + 24)}</g>`;
   } else {
     out += `<g class="key-signature"><path d="${SHARP_PATH}" transform="translate(36 ${r2(staffTop)}) scale(10)" fill="${INK}"/><path d="${SHARP_PATH}" transform="translate(48 ${r2(staffTop + 18)}) scale(10)" fill="${INK}"/></g>`;
   }
   if (hasTime) {
-    out += text(headW - 9, staffTop + 19, '2', `text-anchor="middle" font-size="18" font-family="Georgia,serif" fill="${INK}"`);
-    out += text(headW - 9, staffTop + 41, '4', `text-anchor="middle" font-size="18" font-family="Georgia,serif" fill="${INK}"`);
+    // 拍子は Bravura の拍子用の数字。上の数は第4線、下の数は第2線を中心に、五線いっぱいの高さで。
+    const tx = HEAD + 12;
+    out += `<g class="time-signature" fill="${INK}"><path d="${TIME_2}" transform="translate(${r2(tx - 1.784 * SPACE / 2)} ${r2(staffTop + SPACE)}) scale(${SPACE})"/><path d="${TIME_4}" transform="translate(${r2(tx - 1.88 * SPACE / 2)} ${r2(staffTop + 3 * SPACE)}) scale(${SPACE})"/></g>`;
   }
 
   // 小節線（段の頭の区切りと、各小節の境目、最後）
@@ -385,7 +396,9 @@ export function renderSystem(measures, cfg = {}) {
       const e = c.e;
       const x = c.x;
       if (e.rest) {
-        body += `<g class="rest" color="${INK}">${restGlyph(x, staffTop + 25, e.beats)}</g>`;
+        // 小節まるごとの休み（2/4 の2拍休み）は、印刷の楽譜どおり全休符を小節の真ん中に置く。
+        const whole = e.beats >= 2 && b.cells.filter(q => !q.e.grace).length === 1;
+        body += `<g class="rest" data-beats="${e.beats}" color="${INK}">${whole ? restGlyph((b.x0 + b.x1) / 2, staffTop, 'measure') : restGlyph(x, staffTop, e.beats)}</g>`;
         continue;
       }
       const s = STRINGS[e.string];
@@ -434,7 +447,7 @@ export function renderSystem(measures, cfg = {}) {
 
       // 臨時記号（小節ごとに状態を戻す）
       const acc = accidental(e.pitch, m.key, accState);
-      if (acc === 'b') body += `<g class="accidental" data-note-x="${r2(x)}" color="${color}">${flatGlyph(x - 19, c.y, 0.8)}</g>`;
+      if (acc === 'b') body += `<g class="accidental" data-note-x="${r2(x)}" color="${color}">${flatGlyph(x - 23, c.y, e.grace ? 8 : 10)}</g>`;
       else if (acc) body += `<path class="accidental" data-note-x="${r2(x)}" d="${acc === '#' ? SHARP_PATH : NATURAL_PATH}" transform="translate(${r2(x - 24)} ${r2(c.y)}) scale(${e.grace ? 8 : 10})" fill="${color}"/>`;
 
       // 音符・符尾
@@ -512,14 +525,21 @@ export function renderSystem(measures, cfg = {}) {
       const c = b.cells.find(x => x.e.eventIndex === m.fermataEvent);
       if (c) {
         const fy = c.fermataY;
-        body += `<g class="fermata" data-fermata-event="${m.fermataEvent}"><path d="M${r2(c.x - 13)} ${r2(fy)}Q${r2(c.x)} ${r2(fy - 22)} ${r2(c.x + 13)} ${r2(fy)}" fill="none" stroke="${INK}" stroke-width="2"/><circle cx="${r2(c.x)}" cy="${r2(fy - 3)}" r="2"/></g>`;
+        body += `<g class="fermata" data-fermata-event="${m.fermataEvent}"><path d="${FERMATA_ABOVE}" transform="translate(${r2(c.x - 1.21 * SPACE)} ${r2(fy)}) scale(${SPACE})" fill="${INK}"/></g>`;
       }
     }
 
     out += body;
   }
 
-  // タイ（小節をまたぐ物は段の境目で半分ずつ）
+  // タイ（小節をまたぐ物は段の境目で半分ずつ）。印刷の楽譜と同じく、真ん中が太く両端が細い弧にし、
+  // 符尾と反対の側へ曲げる（符尾が下の音は上へ）。細い一本線で下に描くと、下向きの符尾や旗に当たっていた。
+  const stemDown = c => allInfo.get(c)?.down ?? (c.y < staffTop + 24);
+  const tieShape = (x1, x2, y, up, cls) => {
+    const dir = up ? -1 : 1, yy = y + dir * 7, h = Math.max(4, Math.min(9, (x2 - x1) * .14)), t = 1.7;
+    const mx = (x1 + x2) / 2;
+    return `<path class="${cls}" d="M${r2(x1)} ${r2(yy)}Q${r2(mx)} ${r2(yy + dir * 2 * h)} ${r2(x2)} ${r2(yy)}Q${r2(mx)} ${r2(yy + dir * (2 * h - 2 * t))} ${r2(x1)} ${r2(yy)}Z" fill="${INK}"/>`;
+  };
   for (const c of ties) {
     const i = flatCells.indexOf(c);
     let prev = null;
@@ -529,20 +549,13 @@ export function renderSystem(measures, cfg = {}) {
         break;
       }
     }
-    const y = c.y;
-    if (prev) {
-      const a = prev;
-      out += `<path class="tie" d="M${r2(a.x + 5)} ${r2(a.y + 13)}Q${r2((a.x + c.x) / 2)} ${r2(Math.max(a.y, y) + 30)} ${r2(c.x - 5)} ${r2(y + 13)}" fill="none" stroke="#526556" stroke-width="1.4"/>`;
-    } else {
-      out += `<path class="tie start" d="M${r2(headW - 2)} ${r2(y + 13)}Q${r2((headW + c.x) / 2)} ${r2(y + 26)} ${r2(c.x - 5)} ${r2(y + 13)}" fill="none" stroke="#526556" stroke-width="1.4"/>`;
-    }
+    if (prev) out += tieShape(prev.x + 6, c.x - 6, prev.y, stemDown(prev), 'tie');
+    else out += tieShape(headW + 2, c.x - 6, c.y, stemDown(c), 'tie start');
   }
   // 次の段の頭へ渡す半分のタイ
   if (cfg.nextTie) {
-    {
-      const lastNote = [...flatCells].reverse().find(c => !c.e.rest);
-      if (lastNote) out += `<path class="tie end" d="M${r2(lastNote.x + 5)} ${r2(lastNote.y + 13)}Q${r2((lastNote.x + rightX) / 2)} ${r2(lastNote.y + 30)} ${r2(rightX - 2)} ${r2(lastNote.y + 13)}" fill="none" stroke="#526556" stroke-width="1.4"/>`;
-    }
+    const lastNote = [...flatCells].reverse().find(c => !c.e.rest);
+    if (lastNote) out += tieShape(lastNote.x + 6, rightX - 2, lastNote.y, stemDown(lastNote), 'tie end');
   }
 
   // 小節番号（タップでその小節を選ぶ）
