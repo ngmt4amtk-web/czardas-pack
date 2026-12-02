@@ -227,3 +227,23 @@
 @media(prefers-reduced-motion:reduce){.emerge .emerging-card,.peak .emerging-card{animation-duration:calc(var(--rise-ms) * var(--motion,1))!important}}
 /* R7 司令塔: 出切ったカードの上が画面の外へ切れていたので、せり上がる間に袋ごと下を支点に小さくして画面に収める。 */
 .emerge .stage-pack {transform-origin:50% 100%;scale:.78;transition:translate calc(var(--rise-ms) * var(--motion,1)) ease-out,scale calc(var(--rise-ms) * var(--motion,1)) ease-out}
+
+/* R8: one shared scale for live intonation, note grades and results. */
+#heard{position:sticky;top:0;z-index:3;margin:4px 8px;padding:5px 10px 8px;background:#f8f7faf5;border-radius:10px;color:#453958;min-width:0}
+#heardLabel{min-height:19px;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.pitch-band{position:relative;height:44px;margin:0 7px;background:#f8dddd;border-radius:9px;border:1px solid #e4c9cb;overflow:visible}
+.pitch-zone{position:absolute;left:50%;top:0;height:100%;transform:translateX(-50%)}
+.pitch-zone.warn{width:60%;background:#f6dda0}.pitch-zone.good{width:30%;background:#c4e6ce}
+.pitch-band:after{content:'';position:absolute;left:50%;top:5px;bottom:5px;border-left:1px solid #38674966}
+.pitch-low,.pitch-high{position:absolute;bottom:3px;font-size:10px;color:#785454}.pitch-low{left:7px}.pitch-high{right:7px}
+.pitch-dot{position:absolute;left:50%;top:9px;width:16px;height:16px;border:2px solid white;border-radius:50%;transform:translateX(-50%);box-shadow:0 1px 4px #0004;z-index:1;background:#dc5047}.pitch-dot.quiet{opacity:.2}
+.pitch-dot.good,.grade-bar .good{background:#209455}.pitch-dot.warn,.grade-bar .warn{background:#d99a00}.pitch-dot.bad,.grade-bar .bad,.grade-bar .miss{background:#dc5047}
+#score .score-note.good>.notehead{fill:#209455;stroke:none}#score .score-note.warn>.notehead{fill:#d99a00;stroke:none}#score .score-note.bad>.notehead,#score .score-note.miss>.notehead{fill:#dc5047;stroke:none}
+.pitch-direction{font-size:10px;font-weight:bold;fill:#bd302f;pointer-events:none}.warn .pitch-direction{fill:#a16e00}
+.controls.finished~*{min-width:0}#result{padding:12px}#result p{margin:7px 0;font-size:12px;line-height:1.5}.grade-counts .good{color:#168747}.grade-counts .warn{color:#9b6b00}.grade-counts .bad{color:#bd302f}.grade-bar{display:flex;height:7px;border-radius:5px;overflow:hidden;margin:9px 0}.grade-bar i{height:100%}
+/* overflow:hidden on the app would make the sticky band scroll away. */
+#app:has(#practicePage:not([hidden])){overflow:clip}
+/* 第8版 司令塔: ▲▼は音名の右。音名もその音の色にする。 */
+.pitch-direction{font-size:11px}
+#score .score-note.warn .pitch-label{fill:#a16e00;font-weight:700}
+#score .score-note.bad .pitch-label{fill:#bd302f;font-weight:700}
