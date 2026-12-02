@@ -247,3 +247,9 @@
 .pitch-direction{font-size:11px}
 #score .score-note.warn .pitch-label{fill:#a16e00;font-weight:700}
 #score .score-note.bad .pitch-label{fill:#bd302f;font-weight:700}
+
+/* 第9版: ★は難易度（本人 2026-12-02「レア度は難易度にしよう」） */
+.odds .odds-label{font-weight:700;color:#4a4552}
+.card-stars small{font-size:11px;font-weight:700;color:#5d5866;margin-right:4px;letter-spacing:.05em;vertical-align:2px}
+#stars div{display:grid;justify-items:center;line-height:1.05}
+#stars small{font-size:.3em;letter-spacing:.25em;margin-bottom:.15em}
