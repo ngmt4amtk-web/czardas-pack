@@ -1,0 +1,229 @@
+*{box-sizing:border-box}html{background:#f9f8fb}body{margin:0;color:#20212a;font-family:-apple-system,BlinkMacSystemFont,'Hiragino Kaku Gothic ProN',sans-serif;background:#fff radial-gradient(#d7d2df 0.7px,transparent .8px);background-size:12px 12px}button,select{font:inherit}button{cursor:pointer;border:0}button:focus-visible{outline:3px solid #8575c7;outline-offset:3px}#app{min-height:100dvh;overflow:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}header{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:15px;letter-spacing:.04em}header button{font-size:25px;background:none;color:#444}section[hidden],[hidden]{display:none!important}.tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 16px 8px;overscroll-behavior-x:contain}.tabs::-webkit-scrollbar{display:none}.tab{flex-shrink:0;white-space:nowrap;background:#fff;border:1px solid #e7e4ea;border-radius:17px;padding:7px 13px;color:#3a3a43;font-size:12px;text-align:left;box-shadow:0 2px 8px #aab0bb1a}.tab small{display:block;font-size:10px;margin-top:3px;opacity:.7}.tab.active{background:#222229;color:#fff;border-color:#222}.instruction{text-align:center;font-size:11px;letter-spacing:.12em;color:#777;margin:8px 0 0}.stage{height:423px;position:relative;display:grid;place-items:center}.stage:after{content:'';position:absolute;width:230px;height:25px;background:#56526c33;filter:blur(13px);border-radius:50%;bottom:12px}.floating{position:absolute;inset:0}.mini{position:absolute;width:82px;height:116px;background:#fff;border:3px solid var(--rarity);border-radius:7px;box-shadow:0 8px 14px #8b8aab44;filter:blur(1.2px);opacity:.65;padding:5px;font-size:8px;overflow:hidden}.mini:nth-child(1){left:9%;top:60px;transform:rotate(-19deg)}.mini:nth-child(2){right:8%;top:100px;transform:rotate(20deg)}.mini:nth-child(3){left:14%;bottom:45px;transform:rotate(15deg)}
+.pack{--tint:#c3b4db;--mx:50%;--my:50%;--tilt-x:0deg;--tilt-y:0deg;width:206px;height:387px;position:relative;z-index:2;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transform:perspective(850px) rotate(-3deg) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));filter:drop-shadow(0 1px 1px #fff9) drop-shadow(1px 9px 6px #6c608e30) drop-shadow(0 22px 16px #53506d28);animation:float 3s ease-in-out infinite}
+@keyframes float{50%{translate:0 -6px}}
+.film{position:absolute;inset:0;clip-path:inset(8.5% 0 0 0)}
+.pack picture,.pack img{display:block;width:100%;height:100%;position:absolute;inset:0}
+.tint,.shine{position:absolute;inset:0;mask-image:url('art/bag.png');mask-size:100% 100%;pointer-events:none}
+.tint{background:var(--tint);mix-blend-mode:color;opacity:.18}
+.pack.rainbow .tint{background:linear-gradient(135deg,#e9b4d3,#a7d9ec 35%,#e7cf8d 65%,#c9b0ed)}
+.shine{background:linear-gradient(115deg,transparent 23%,#ffffffb0 43%,#fff0 56%);background-size:180% 160%;background-position:var(--mx) var(--my);mix-blend-mode:screen;opacity:.48}
+.pack-content{position:absolute;inset:19% 7% 15%;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;color:#1d1d2b;mix-blend-mode:multiply}
+.emblem{width:75px;height:75px;border-radius:22px;background:var(--crest);margin-bottom:18px;transform:rotate(-4deg);border:1px solid #70628530}
+.violin-mark{display:block;width:100%;height:100%;background:white;mask:url('art/violin-mask.png') center/92% no-repeat;-webkit-mask:url('art/violin-mask.png') center/92% no-repeat}
+.pack-content strong{font-size:19px;letter-spacing:-.06em;font-weight:900}
+.pack-content > span{font-size:12px;font-weight:700;margin:13px 0 10px;line-height:1.6;max-width:160px}
+.pack-content small{font-size:9px;color:#655c71;letter-spacing:.13em}
+#tearLine{position:absolute;top:8.5%;left:0;width:100%;height:1px;color:#6e6574;font-size:12px}
+#tearLine span{position:absolute;left:-10px;top:-8px}
+#tearLine i{display:block;height:2px;width:calc(var(--progress,0)*100%);background:var(--glow,#ffe9a0);box-shadow:0 0 9px 2px var(--glow,#fff),0 0 25px 6px var(--glow,#fff)}
+#tearTop{position:absolute;inset:0;clip-path:inset(0 0 91.5% 0);pointer-events:none;transform-origin:90% 8.5%}
+.pack.torn #tearTop{animation:fly .7s ease-out forwards}
+@keyframes fly{to{transform:translate(75px,-190px) rotate(42deg);opacity:0}}
+.pack.peak{animation:none;filter:drop-shadow(0 0 22px var(--glow))}
+.pack.level-up .film{filter:brightness(1.12)}
+.pack.tearing{animation:rumble .06s infinite alternate}
+@keyframes rumble{to{translate:var(--rumble,2px) 1px}}
+.pack.sinking{transition:opacity .2s,translate .2s;opacity:0;translate:0 70px}
+.progress{display:block;width:calc(100% - 40px);margin:auto;background:#fff9;border:1px solid #e5e1e8;border-radius:12px;padding:8px 12px;font-size:11px;text-align:left;color:#4b4852}.bar{display:block;height:4px;background:#e8e4eb;border-radius:4px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:#a295c1}.odds{display:flex;justify-content:center;gap:10px;margin:9px 0;font-size:10px;color:#696471}.primary,.secondary{display:block;border-radius:14px;font-weight:700;padding:14px;width:calc(100% - 40px);margin:8px auto}.primary{background:#222229;color:white}.secondary{background:#fff;border:1px solid #ddd9e2;color:#34323b}#reveal{text-align:center;padding:30px 0}.card{--rarity:#9aa3ad;width:min(78vw,330px);aspect-ratio:63/88;margin:auto;border:8px solid var(--rarity);border-radius:18px;background:linear-gradient(135deg,#fff 15%,#f5f0f9 40%,#fff 60%,#e8edf7);box-shadow:0 12px 30px #645c8138,inset 0 0 0 2px #fff;display:flex;flex-direction:column;padding:16px;text-align:left;position:relative;cursor:pointer}.card.back{background:radial-gradient(circle,#b9add5,#514666);align-items:center;justify-content:center;color:white;font-size:44px}.card h2{font-size:17px;line-height:1.25;margin:0 48px 3px 0}.card .kind{font-size:11px;color:#777}.tempo{position:absolute;right:12px;top:17px;font-size:10px}.new{position:absolute;right:10px;top:42px;background:#e25d80;color:white;border-radius:5px;padding:3px 5px;font-size:10px}.card-score{margin:auto 0;background:#fff;border:1px solid #ddd;border-radius:8px;overflow:hidden}.card-score svg,#score svg{display:block;width:100%;height:auto}.hint{font-size:11px;line-height:1.5;min-height:3em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.card-bottom{display:flex;justify-content:space-between;font-size:13px;font-weight:bold}.card-stars{color:var(--rarity)}#revealHint{font-size:12px}.practice-head{padding:6px 20px}.practice-head h1{font-size:19px;margin:5px 0}.practice-head p{margin:0;font-size:12px}.status{margin:4px 16px;padding:10px;background:#fff;border-radius:10px;text-align:center;font-weight:bold}.heard{text-align:center;color:#74638b;font-size:12px;min-height:22px}#score{padding:0 8px}#score svg{background:#fff;border-radius:9px;margin:5px auto}#result{text-align:center;background:#fff;padding:18px;margin:10px 16px;border-radius:16px}#result strong{font-size:32px}.controls{padding-bottom:20px}dialog{max-width:min(92vw,440px);width:100%;border:0;border-radius:18px;box-shadow:0 20px 60px #2225;padding:20px}dialog::backdrop{background:#17132277}dialog h2{font-size:20px}dialog label{display:block;font-weight:bold;margin:18px 0}select{display:block;width:100%;margin-top:6px;padding:10px;border:1px solid #ddd;border-radius:8px;background:white}dialog p{font-size:12px;color:#777}.close{float:right;background:#eee;border-radius:8px;padding:7px}#list button{display:block;width:100%;background:#fff;border-bottom:1px solid #eee;padding:11px;text-align:left;font-size:12px}#flash,#stars,#confetti{position:fixed;inset:0;pointer-events:none;z-index:10}#flash.flash{animation:flash .4s}@keyframes flash{50%{background:#fff;opacity:.8}}#stars{display:grid;place-items:center;font-size:60px;color:#e2b540;text-shadow:0 0 20px white;opacity:0}#stars.show{animation:star .7s}@keyframes star{40%{opacity:1;transform:scale(1.1)}}#confetti{width:100%;height:100%}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.001ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}#confetti{display:none}}
+
+/* Printed card faces and readable score windows. */
+.card{padding:14px 12px 12px;isolation:isolate;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.card h2{font-size:17px;line-height:1.35;min-height:2.7em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-right:54px}
+.card .kind{align-self:flex-start;padding:4px 8px;border-radius:5px;background:color-mix(in srgb,var(--rarity) 23%,white);color:#343347;font-weight:700;font-size:10px;margin-top:5px}
+.card-score{display:flex;align-items:center;justify-content:center;margin:12px -10px 0;flex:1;min-height:48%;border:0;border-radius:3px;background:#fffefc;overflow:hidden}
+.card-score svg{width:100%;height:100%;max-height:100%;object-fit:contain}
+.hint{margin:10px 0 8px;min-height:3em;flex-shrink:0}.card-bottom{margin-top:auto}
+.card.back{background:radial-gradient(ellipse at 25% 15%,#e9dfee 0%,#8d91b8 32%,#34436a 65%,#172943);box-shadow:0 0 18px var(--rarity),0 14px 35px #29294544,inset 0 0 20px #fff9;overflow:hidden}
+.card.back:before{content:'';position:absolute;inset:9px;border:1px solid #ece2ff99;border-radius:5px;background:repeating-linear-gradient(45deg,transparent 0 12px,#eff5ff0b 12px 13px);pointer-events:none}
+.card.back:after{content:'';position:absolute;inset:-60%;background:conic-gradient(transparent 15%,#fff5,transparent 35%,var(--rarity),transparent 65%);mix-blend-mode:screen;animation:orbit 6s linear infinite;z-index:-1}
+@keyframes orbit{to{rotate:360deg}}
+.back-art{display:grid;place-items:center;gap:24px;width:100%;color:#f6edff;text-align:center}
+.back-art .emblem{width:110px;height:110px;margin:0;background:var(--crest);border:1px solid #eee9}
+.back-art b{font-size:18px;letter-spacing:.08em}.back-art small{font-size:9px;letter-spacing:.2em}
+.card.charging{animation:charge .12s infinite alternate;filter:brightness(1.16);box-shadow:0 0 55px var(--rarity)}
+@keyframes charge{to{scale:1.035;rotate:.5deg}}
+.card.hit-stop{transform:scale(1.06);filter:brightness(1.15)}
+.card.hit-release{animation:release .26s ease-out}
+@keyframes release{from{transform:scale(1.06)}to{transform:scale(1)}}
+#reveal{position:relative;z-index:4;padding-top:40px;perspective:1000px}
+#reveal.rising{position:fixed;top:52px;left:0;right:0;pointer-events:none;animation:rise var(--rise-duration,450ms) cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{transform:translateY(390px) scale(.65);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+#chips{display:flex;justify-content:center;align-items:center;gap:8px;font-size:10px;color:#777;margin:14px 0 22px}#chips button{border:1px solid #ded8e6;background:#fff9;border-radius:20px;padding:5px 11px;font-size:11px;color:#60566d}#chips button.active{background:#514567;color:#fff}
+#score{padding:0 2px}#score svg{scroll-margin:145px 0 110px}
+#score .highlight-layer{display:none}
+#score .score-note.is-active{filter:none}
+#score .note-wait{stroke:#d98c24;stroke-width:5;stroke-linecap:round}
+#score .score-note.hit>.notehead{fill:#209455;stroke:#168747}
+#score .score-note.miss>.notehead{fill:#dc5047;stroke:#bd302f}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 16px 24px}.controls button{font-size:11px;width:100%;margin:0;padding:11px 5px}.controls #end{grid-column:1/-1;font-size:14px}
+#focusLines,#beam{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:3}
+#focusLines{background:repeating-conic-gradient(from 8deg at 50% 42%,transparent 0deg 9deg,#c7bff966 10deg 10.5deg,transparent 11deg 18deg),#14132a99;transition:opacity .12s}
+#app.intense #focusLines{opacity:1}
+#app.intense .stage{z-index:4}
+#beam{background:linear-gradient(90deg,transparent 24%,#e8e2ff77 39%,#fff 50%,#e8e2ff77 61%,transparent 76%);mix-blend-mode:screen}
+#beam.show{animation:beam var(--beam-duration,350ms) ease-out}
+@keyframes beam{25%{opacity:1;scale:1.2 1}100%{opacity:0;scale:1.5 1}}
+#app.shake #card,#app.shake .stage{animation:screenShake .08s 5 alternate}
+@keyframes screenShake{to{transform:translate(var(--hit-shake,6px),-2px)}}
+#stars.show{animation:none;opacity:1;font-size:clamp(45px,13vw,72px);color:#ffdc7b;text-shadow:0 0 25px #fff,0 0 60px #c291ff;animation:starIn .3s both}
+@keyframes starIn{from{scale:2;opacity:0}to{scale:1;opacity:1}}
+#flash.flash{animation:flash .18s}
+@media(prefers-reduced-motion:reduce){#focusLines,#flash,#beam{display:none}.pack{transform:rotate(-3deg)}.card.charging{filter:none}.card.hit-stop{transform:none}}
+
+.card-score{flex-direction:column;gap:4px}.card-score svg{height:50%;min-height:0;flex:1}.card-score svg{aspect-ratio:auto}.mini svg{width:100%;height:60px}.mini b{display:block;height:24px;overflow:hidden}.mini small{font-size:9px}
+
+#score .score-note.hit>.notehead{fill:#209455;stroke:#168747}#score .score-note.miss>.notehead{fill:#dc5047;stroke:#bd302f}
+
+#chips button:disabled{opacity:.3;cursor:default}
+
+/* Large, faint washes keep the pearl film and saturated crest legible. */
+#select{background:radial-gradient(ellipse 250px 270px at 4% 27%,#f9cfe55c,transparent 78%),radial-gradient(ellipse 270px 310px at 99% 45%,#cceafa66,transparent 78%),radial-gradient(ellipse 290px 220px at 38% 94%,#fff0be55,transparent 80%)}
+.controls.finished #nextPack{grid-column:1/-1;grid-row:1;font-size:14px;padding:14px}
+.controls.finished #retry{grid-column:1;grid-row:2}
+.controls.finished #example{grid-column:2;grid-row:2}
+.controls.finished #back{grid-column:1/-1}
+/* R5: one-tap opening stage. The result sits above the fading backdrop. */
+#tearLine{display:none}
+#openingStage{position:fixed;inset:0;z-index:50;background:radial-gradient(circle,#221c38,#07060c);overflow:hidden;touch-action:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#openingStage[hidden]{display:none;pointer-events:none}
+#openingStage.light{pointer-events:none;animation:stage-light calc(300ms * var(--motion,1)) forwards}
+@keyframes stage-light{to{opacity:0}}
+#reveal.onstage{z-index:51}
+#confetti,#flash{z-index:55}
+.stage-pack-slot{position:absolute;inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:grid;place-items:center;animation:stage-enter calc(220ms * var(--motion,1)) ease-out both}
+@keyframes stage-enter{from{transform:translate(var(--start-x),var(--start-y)) scale(var(--start-scale))}to{transform:translate(0,0) scale(1)}}
+.stage-pack{width:min(64vw,300px,32.99vh);height:auto;aspect-ratio:206/387;transform:rotate(-3deg);animation:stage-rumble calc(110ms * var(--motion,1)) infinite alternate;filter:drop-shadow(0 0 var(--glow-size,0px) var(--glow,transparent))}
+@keyframes stage-rumble{from{transform:translateX(calc(-1 * var(--a))) rotate(-3.5deg)}to{transform:translateX(var(--a)) rotate(-2.5deg)}}
+.stage-pack.pulse .film{animation:level-bounce calc(250ms * var(--motion,1))}
+@keyframes level-bounce{50%{transform:scale(1.04)}}
+.stage-pack.rainbow-glow{animation:stage-rumble calc(110ms * var(--motion,1)) infinite alternate,rainbow-glow calc(1s * var(--motion,1)) linear infinite}
+@keyframes rainbow-glow{0%,100%{filter:drop-shadow(0 0 var(--glow-size) #ff98d6)}33%{filter:drop-shadow(0 0 var(--glow-size) #ffe89a)}66%{filter:drop-shadow(0 0 var(--glow-size) #9aeeff)}}
+#openingStage .ring{position:absolute;left:50%;top:50%;width:50vw;aspect-ratio:1;border:3px solid var(--rarity);border-radius:50%;opacity:0;pointer-events:none}
+.rays,.shade{position:absolute;inset:-50%;opacity:0;pointer-events:none}
+.rays{background:repeating-conic-gradient(from 0deg,transparent 0deg 8deg,#ffffff55 8.2deg 8.6deg,transparent 9deg 18deg)}
+#openingStage[data-star="5"] .rays{background:conic-gradient(#ffb6dc44,#ffe99a44,#a6f4ff44,#ffb6dc44);mask:repeating-conic-gradient(transparent 0deg 8deg,#000 8.2deg 8.6deg,transparent 9deg 18deg)}
+.focused .rays{opacity:1;animation:rays calc(300ms * var(--motion,1)) infinite steps(4)}
+@keyframes rays{to{transform:rotate(5deg)}}
+.focused .shade{opacity:1;background:radial-gradient(circle,transparent 8%,#000b 42%)}
+.peak .stage-pack{animation:none;transform:rotate(-3deg) scale(1.07)}
+.peak .stage-pack.rainbow-glow{animation:rainbow-glow calc(1s * var(--motion,1)) linear infinite paused}
+.peak .rays{animation-play-state:paused}
+.tear .stage-pack{animation:none;transform:rotate(-3deg)}
+.tear .stage-pack .film{animation:stage-drop calc(200ms * var(--motion,1)) forwards}
+@keyframes stage-drop{to{transform:translateY(55vh) rotate(6deg) scale(.95);opacity:0}}
+.stage-tear-top{position:absolute;inset:0;clip-path:inset(0 0 91.5% 0);transform-origin:90% 8.5%;pointer-events:none}
+.tear .stage-tear-top{animation:stage-top calc(200ms * var(--motion,1)) forwards}
+@keyframes stage-top{to{transform:translate(120px,-170px) rotate(45deg);opacity:0}}
+.mouth-light{position:absolute;top:8.5%;left:50%;width:140%;aspect-ratio:1;opacity:0;pointer-events:none;background:radial-gradient(ellipse,#fff 0%,var(--rarity) 22%,transparent 66%);transform:translate(-50%,-50%) scale(.1)}
+.tear .mouth-light{animation:mouth-burst calc(200ms * var(--motion,1)) forwards}
+@keyframes mouth-burst{25%{opacity:1}to{transform:translate(-50%,-50%) scale(2);opacity:0}}
+.rarity-title{display:none;position:absolute;inset:0;place-items:center;font-size:clamp(64px,20vw,120px);letter-spacing:-.12em;font-weight:900;white-space:nowrap;color:var(--rarity);text-shadow:0 0 25px var(--rarity)}
+.title .rarity-title{display:grid}
+
+/* Scale individual text independently of the small stage shake. */
+.title .rarity-title{animation:title-slam calc(140ms * var(--motion,1)) cubic-bezier(.2,1.6,.4,1)}
+@keyframes title-slam{from{scale:2.6}to{scale:1}}
+#openingStage[data-star="5"] .rarity-title{background:linear-gradient(110deg,#ff97d3 15%,#fff1a1 40%,#9eecff 65%,#eabfff 85%);background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 12px #eabfff)}
+/* Use a text span so gradient bounds follow the stars rather than the viewport. */
+.rarity-title span{display:block}
+.card{overflow:hidden}
+.r5-hit{transform:scale(var(--entrance-scale));filter:brightness(var(--entrance-brightness))}
+.r5-hit.r5-release{animation:card-entrance calc(500ms * var(--motion,1)) cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes card-entrance{to{transform:scale(1);filter:brightness(1)}}
+.r5-hit[data-star="1"]{transform:translateY(16px);filter:none}
+.r5-hit.r5-release[data-star="1"]{animation:card-small calc(260ms * var(--motion,1)) ease-out forwards}
+@keyframes card-small{to{transform:translateY(0)}}
+.r5-hit.r5-release[data-star="5"]{animation:card-five calc(500ms * var(--motion,1)) forwards}
+@keyframes card-five{0%{transform:scale(var(--entrance-scale));filter:brightness(2.4)}55%{transform:scale(.93);filter:brightness(1)}78%{transform:scale(1.035)}100%{transform:scale(1);filter:brightness(1)}}
+.r5-hit::after{content:"";position:absolute;inset:-50%;pointer-events:none;background:linear-gradient(115deg,transparent 42%,#fffc 49%,transparent 55%);transform:translateX(-110%);animation:card-sheen calc(1500ms * var(--motion,1)) calc(400ms * var(--motion,1)) forwards}
+@keyframes card-sheen{to{transform:translateX(110%)}}
+.r5-hit .new{transform-origin:100% 0;animation:new-pop calc(550ms * var(--motion,1)) var(--new-delay) both}
+@keyframes new-pop{0%{transform:scale(1);opacity:0}1%{opacity:1}45%{transform:scale(1.9) rotate(-8deg)}100%{transform:scale(1);opacity:1}}
+#score .score-note>.notehead,#score .score-note.hit>.notehead,#score .score-note.miss>.notehead{stroke:none}
+@media(prefers-reduced-motion:reduce){
+ #openingStage .rays,#openingStage .shade{display:none}
+ #openingStage .stage-pack{animation:none!important}
+ #openingStage.light{animation-duration:105ms!important}
+ #openingStage .stage-pack-slot{animation-duration:77ms!important}
+ .tear .stage-pack .film,.tear .stage-tear-top,.tear .mouth-light{animation-duration:70ms!important}
+ .title .rarity-title{animation-duration:49ms!important}
+ .r5-hit.r5-release{animation-duration:175ms!important}
+ .r5-hit.r5-release[data-star="1"]{animation-duration:91ms!important}
+ .r5-hit::after{animation-duration:525ms!important}
+ .r5-hit .new{animation-duration:192.5ms!important}
+}
+
+#openingStage.light{animation-duration:calc(200ms * var(--motion,1))}
+
+/* R6: the cut remains attached to the stage pack. */
+.stage-cut{position:absolute;left:0;right:0;top:8.5%;height:1px;border-top:1.5px dashed #6e6574cc;pointer-events:none}
+.cut-line{position:absolute;left:0;top:-1px;width:calc(var(--cut-progress)*100%);height:3px;background:var(--glow,#fff);box-shadow:0 0 8px 2px var(--glow,#fff)}
+.leftward .cut-line{left:auto;right:0}
+.cut-tip,.cut-guide{position:absolute;left:calc(var(--cut-progress,0)*100%);top:0;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 18px 4px var(--glow,#fff);transform:translate(-50%,-50%)}
+.cut-guide:before{content:'';position:absolute;right:8px;top:3px;width:40px;height:6px;background:linear-gradient(90deg,transparent,#fff);border-radius:50%}
+.leftward .cut-guide:before{right:auto;left:8px;background:linear-gradient(270deg,transparent,#fff)}
+.leftward .cut-tip,.leftward .cut-guide{left:calc((1 - var(--cut-progress))*100%)}
+.cut-tip{opacity:0}.cut-touched .cut-tip{opacity:1}
+.cut-guide{animation:cut-guide 1.8s linear infinite}.cut-touched .cut-guide{animation:guide-blink 1s infinite}.cut-active .cut-guide,.cut-complete .cut-guide{display:none}
+@keyframes cut-guide{0%{left:0}66.6%,100%{left:100%}}@keyframes guide-blink{50%{opacity:.15}}
+.cut-leak{position:absolute;top:calc(8.5% - 34px);left:0;width:calc(var(--cut-progress,0)*100%);height:48px;background:linear-gradient(transparent,var(--glow,#fff) 62%,#fff 72%,transparent);filter:blur(6px);opacity:min(1,calc(.35 + var(--cut-progress,0)*2));pointer-events:none}
+.leftward .cut-leak{left:auto;right:0}
+.stage-pack .stage-tear-top{transform-origin:100% 8.5%;transform:translateY(calc(var(--cut-progress,0)*-5px)) rotate(calc(var(--cut-progress,0)*10deg))}
+.leftward .stage-tear-top{transform-origin:0 8.5%;transform:translateY(calc(var(--cut-progress,0)*-5px)) rotate(calc(var(--cut-progress,0)*-10deg))}
+.cut-spark{position:absolute;top:0;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 4px 2px var(--glow,#fff),0 0 10px 3px var(--glow,#fff)}
+.cut-complete .cut-line{animation:cut-flash 120ms ease-out}
+@keyframes cut-flash{from{height:5px;filter:brightness(2);box-shadow:0 0 18px 5px var(--glow,#fff)}to{height:3px}}
+.cut-hint{position:absolute;top:calc(50% + min(32vw, 150px, 16.495vh) * 1.88 + 18px);color:white;text-align:center;font-weight:bold;white-space:nowrap}.cut-touched .cut-hint{display:none}
+.leftward.tear .stage-tear-top{animation-name:stage-top-left}@keyframes stage-top-left{to{transform:translate(-120px,-170px) rotate(-45deg);opacity:0}}
+
+/* R7: the seam, flap and card are driven by the same cut progress. */
+.stage-pack .film {clip-path:polygon(0 0,calc(var(--cut-progress,0)*100%) 0,calc(var(--cut-progress,0)*100%) 8.5%,0 8.5%,0 100%,100% 100%,100% 0)}
+.leftward .stage-pack .film {clip-path:polygon(0 0,calc((1 - var(--cut-progress,0))*100%) 0,calc((1 - var(--cut-progress,0))*100%) 8.5%,100% 8.5%,100% 100%,0 100%)}
+.stage-pack .stage-tear-top {inset:0;transform:none;clip-path:inset(0 0 91.5% 0)}
+.stage-pack .cut-flap {clip-path:inset(0 calc((1 - var(--cut-progress,0))*100%) 91.5% 0);transform-origin:calc(var(--cut-progress,0)*100%) 8.5%;transform:translateY(calc((-2px - 4px * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100))) rotate(calc((-6deg - 24deg * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100)));filter:drop-shadow(0 3px 2px #0008)}
+.stage-pack .intact-flap {clip-path:inset(0 0 91.5% calc(var(--cut-progress,0)*100%));transform:none}
+.leftward .stage-pack .cut-flap {clip-path:inset(0 0 91.5% calc((1 - var(--cut-progress,0))*100%));transform-origin:calc((1 - var(--cut-progress,0))*100%) 8.5%;transform:translateY(calc((-2px - 4px * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100))) rotate(calc((6deg + 24deg * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100)))}
+.leftward .stage-pack .intact-flap {clip-path:inset(0 calc(var(--cut-progress,0)*100%) 91.5% 0);transform:none}
+.cut-gap {position:absolute;top:calc(8.5% - 14px * var(--cut-progress,0));left:0;width:calc(100% * var(--cut-progress,0));height:calc(14px * var(--cut-progress,0));background:#17121d;box-shadow:0 0 12px var(--glow);overflow:hidden}
+.leftward .cut-gap {left:auto;right:0}
+.cut-gap:after {content:'';position:absolute;bottom:0;left:7%;width:86%;height:calc(10px * var(--cut-progress,0));background:#fffdf6;border:2px solid var(--glow);border-radius:8px 8px 0 0;box-shadow:0 0 8px var(--glow)}
+.stage-pack .cut-leak {top:calc(8.5% - 14px);height:20px;opacity:var(--cut-progress,0);pointer-events:none}
+.emerging-card.card {position:absolute;z-index:-1;left:7%;top:8.5%;width:86%;height:auto;aspect-ratio:2/3;transform:translateY(0);box-shadow:0 0 15px var(--rarity);overflow:hidden;visibility:hidden}
+.emerge .emerging-card {visibility:visible;animation:card-rise calc(var(--rise-ms) * var(--motion,1)) ease-out forwards}
+@keyframes card-rise {to{transform:translateY(-100%)}}
+.emerge .stage-pack .film {animation:pack-sink calc(var(--rise-ms) * var(--motion,1)) ease-out forwards}
+@keyframes pack-sink {to{transform:translateY(40px);filter:brightness(.8)}}
+.cut-complete .cut-flap {animation:flap-fall calc(450ms * var(--motion,1)) ease-in forwards}
+@keyframes flap-fall {to{translate:120px 180px;rotate:100deg;opacity:0}}
+.leftward.cut-complete .cut-flap {animation-name:flap-fall-left}
+@keyframes flap-fall-left {to{translate:-120px 180px;rotate:-100deg;opacity:0}}
+.cut-complete .intact-flap {visibility:hidden}
+.peak .emerging-card {filter:drop-shadow(0 0 18px var(--rarity));animation:peak-card 80ms infinite alternate}
+@keyframes peak-card {from{transform:translateY(-100%) translateX(-1px)}to{transform:translateY(-100%) translateX(1px)}}
+@media(prefers-reduced-motion:reduce){.peak .emerging-card{animation:none;transform:translateY(-100%)}}
+/* In screen coordinates a positive rotation lifts the left end of the flap. */
+.stage-pack .cut-flap {rotate:calc((12deg + 48deg * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100))}
+.leftward .stage-pack .cut-flap {rotate:calc((-12deg - 48deg * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100))}
+.stage-pack .film {clip-path:polygon(calc(var(--cut-progress,0)*100%) 0,100% 0,100% 100%,0 100%,0 8.5%,calc(var(--cut-progress,0)*100%) 8.5%)}
+.leftward .stage-pack .film {clip-path:polygon(0 0,calc((1 - var(--cut-progress,0))*100%) 0,calc((1 - var(--cut-progress,0))*100%) 8.5%,100% 8.5%,100% 100%,0 100%)}
+.emerge .stage-pack {translate:0 90px;transition:translate calc(var(--rise-ms) * var(--motion,1)) ease-out}
+.stage-pack .cut-flap {rotate:none;transform:translateY(calc((-2px - 4px * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100))) rotate(calc((6deg + 24deg * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100)))}
+.leftward .stage-pack .cut-flap {rotate:none;transform:translateY(calc((-2px - 4px * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100))) rotate(calc((-6deg - 24deg * var(--cut-progress,0)) * min(1,var(--cut-progress,0)*100)))}
+.emerge .cut-gap,.emerge .cut-leak,.emerge .stage-cut {translate:0 40px;transition:translate calc(var(--rise-ms) * var(--motion,1)) ease-out}
+.peak .emerging-card {animation:card-rise calc(var(--rise-ms) * var(--motion,1)) ease-out forwards,peak-shiver 80ms infinite alternate}
+@keyframes peak-shiver {from{translate:-1px 0}to{translate:1px 0}}
+@media(prefers-reduced-motion:reduce){.peak .emerging-card{animation:card-rise calc(var(--rise-ms) * var(--motion,1)) ease-out forwards;translate:none}}
+.emerge.tear .stage-pack .film {animation:stage-drop calc(200ms * var(--motion,1)) forwards}
+.emerge.tear .mouth-light {top:-30%}
+/* R7 司令塔: 口が暗い背景に溶けて見えなかったので、中の光の色を地にし、隙間とカードの頭を少し大きくする。 */
+.cut-gap {top:calc(8.5% - 20px * var(--cut-progress,0));height:calc(20px * var(--cut-progress,0));background:linear-gradient(to top,color-mix(in srgb,var(--glow,#fff) 75%,#fff) 0%,color-mix(in srgb,var(--glow,#fff) 45%,#1a1422) 55%,#1a1422 100%);border-radius:3px 3px 0 0;z-index:1}
+.cut-gap:after {height:calc(14px * var(--cut-progress,0));background:linear-gradient(#fffef9,#ece6f3);box-shadow:0 0 10px 2px var(--glow)}
+.stage-pack .cut-leak {opacity:calc(var(--cut-progress,0) * .6)}
+.stage-pack .cut-flap,.stage-pack .intact-flap {z-index:2}
+/* R7 司令塔（Sol 点検の直し）: 本体だけ40px下げると、出切ったカードの下端と袋の口が離れて見えた。袋は全体で下げ、本体は暗くするだけにする。 */
+@keyframes pack-sink {to{filter:brightness(.8)}}
+.emerge .cut-gap,.emerge .cut-leak,.emerge .stage-cut {translate:none}
+/* 動きを減らす設定でも、せり上がりは一瞬にせず時間×0.35（--motion）で見せる。 */
+@media(prefers-reduced-motion:reduce){.emerge .emerging-card,.peak .emerging-card{animation-duration:calc(var(--rise-ms) * var(--motion,1))!important}}
+/* R7 司令塔: 出切ったカードの上が画面の外へ切れていたので、せり上がる間に袋ごと下を支点に小さくして画面に収める。 */
+.emerge .stage-pack {transform-origin:50% 100%;scale:.78;transition:translate calc(var(--rise-ms) * var(--motion,1)) ease-out,scale calc(var(--rise-ms) * var(--motion,1)) ease-out}

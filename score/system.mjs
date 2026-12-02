@@ -379,8 +379,9 @@ export function renderSystem(measures, cfg = {}) {
     out += `<g class="time-signature" fill="${INK}"><path d="${TIME_2}" transform="translate(${r2(tx - 1.784 * SPACE / 2)} ${r2(staffTop + SPACE)}) scale(${SPACE})"/><path d="${TIME_4}" transform="translate(${r2(tx - 1.88 * SPACE / 2)} ${r2(staffTop + 3 * SPACE)}) scale(${SPACE})"/></g>`;
   }
 
-  // 小節線（段の頭の区切りと、各小節の境目、最後）
-  out += line(headW - 6, staffTop, headW - 6, staffBottom, `stroke="${INK}" stroke-width="1.2"`);
+  // 小節線（各小節の境目と最後）。印刷の楽譜では、段の頭のト音記号・調号・拍子の後ろに小節線は引かない
+  // （本人 2026-12-02「拍子の後ろの小節線とか変じゃない？」）。段の頭から反復が始まる時だけ、点の左に線を引く。
+  if (bounds[0].m.repeatStart) out += line(headW - 6, staffTop, headW - 6, staffBottom, `stroke="${INK}" stroke-width="1.2"`);
   for (const b of bounds.slice(1)) out += line(b.x0, staffTop, b.x0, staffBottom, `class="measure-bar" stroke="${INK}" stroke-width="1.2"`);
   out += line(rightX, staffTop, rightX, staffBottom, `stroke="${INK}" stroke-width="${cfg.final ? 4 : 1.8}"`);
   if(cfg.final) out += line(rightX - 6, staffTop, rightX - 6, staffBottom, `stroke="${INK}" stroke-width="1.2"`);
