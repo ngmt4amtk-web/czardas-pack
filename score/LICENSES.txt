@@ -5,6 +5,8 @@
 `glyphs.mjs` は Bravura 1.204 の次のグリフ輪郭を SVG パス文字列として埋め込んで利用しています。
 実行時にフォントファイルを読み込むことはありません。
 
+- noteheadBlack (`U+E0A4`)
+- noteheadHalf (`U+E0A3`)
 - gClef (`U+E050`)
 - accidentalSharp (`U+E262`)
 - accidentalNatural (`U+E261`)

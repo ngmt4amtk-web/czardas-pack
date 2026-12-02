@@ -1,7 +1,7 @@
 // 段に組んだ五線。score.mjs の元データを、渡された幅に合わせて複数段の SVG 文字列にする。
 // 音・指・弦・ポジションは score.mjs と marks.mjs の値だけを使い、新しい運指は作らない。
 import {STRINGS, diatonic, pitchLabel} from './score.mjs';
-import {CLEF_PATH, SHARP_PATH, NATURAL_PATH, FLAGS} from './glyphs.mjs';
+import {CLEF_PATH, SHARP_PATH, NATURAL_PATH, FLAGS, NOTEHEAD_BLACK, NOTEHEAD_HALF} from './glyphs.mjs';
 import {markFor, POSITION_NAMES} from './marks.mjs';
 
 const FONT = "system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif";
@@ -100,11 +100,25 @@ function beamInfoFor(groups, staffTop) {
   for (const group of groups) {
     const grace = group[0].e.grace;
     const down = !grace && group.reduce((s, c) => s + c.y, 0) / group.length < staffTop + 24;
-    const stemLength = grace ? 29 : group.length === 1 ? 42 : 37;
-    const beamY = down
-      ? Math.max(...group.map(c => c.y)) + stemLength
-      : Math.min(...group.map(c => c.y)) - stemLength;
-    for (const c of group) info.set(c, {down, beamY, group});
+    const sign = down ? 1 : -1;
+    const minLen = group.length === 1 ? 42 : group.some(c => c.e.beats <= .25) ? 39 : 36;
+    const first = group[0].y, last = group.at(-1).y;
+    const changes = group.slice(1).map((c,i)=>Math.sign(c.y-group[i].y)).filter(Boolean);
+    const extremum = changes.some((d,i)=>i>0&&d!==changes[i-1]);
+    const rise = extremum ? 0 : Math.max(-12, Math.min(12, (last-first)/2));
+    // 符幹の x は群内で同じだけずれるため、音の x の差で正確に補間できる。
+    const span = group.at(-1).x-group[0].x;
+    const offsets = group.map(c => span ? rise*(c.x-group[0].x)/span : 0);
+    let base = down ? Math.max(...group.map((c,i)=>Math.max(c.y+minLen,staffTop+24)-offsets[i])) : Math.min(...group.map((c,i)=>Math.min(c.y-minLen,staffTop+24)-offsets[i]));
+    if (group.length > 1) {
+      const ends = [0, offsets.at(-1)];
+      const beamOffsets = group.some(c => c.e.beats <= .25) ? [0, down ? -9 : 9] : [0];
+      // 桁をまたぐ線は許す（本物の楽譜でも五線の中の桁は縁を線にぴったり重ねる）。両端で桁の縁が線から0.3〜2pxだけずれて細い白い筋ができる位置だけを避け、外へ1pxずつ探す。
+      const touches = b => ends.some(end => beamOffsets.some(off => [-3,3].some(edge =>
+        Array.from({length:5},(_,i)=>staffTop+i*SPACE).some(y=>{const g=Math.abs(b+end+off+edge-y);return g>.3&&g<2;}))));
+      for (let d=0; d<=12; d++) { if (!touches(base+sign*d)) { base += sign*d; break; } }
+    }
+    group.forEach((c,i)=>info.set(c, {down, beamY:base+offsets[i], group}));
   }
   return info;
 }
@@ -145,147 +159,157 @@ export function renderSystem(measures, cfg = {}) {
   // ---- 縦の位置 ----
   // まず五線の上を0として、描く物すべての外端を求める。
   // 曲線は制御点まで含む安全側の範囲、符尾はSMuFLの外端まで含める。
-  let top = 0, bottom = 4 * SPACE;
-  const include = (a, b = a) => { top = Math.min(top, a); bottom = Math.max(bottom, b); };
-  const allInfo = new Map();
-  for (const b of bounds) {
-    for (const c of b.cells) if (!c.e.rest) c.y = 4 * SPACE - (diatonic(c.e.pitch) - REF) * HALF;
-    b.groups = beamGroupsFor(b.cells);
-    b.info = beamInfoFor(b.groups, 0);
-    for (const [c, info] of b.info) allInfo.set(c, info);
-  }
   const flatCells = bounds.flatMap(b => b.cells);
-  for (const b of bounds) {
-    for (const c of b.cells) {
-      const e = c.e;
-      if (e.rest) { include(-10, 55); continue; }
-      const info = allInfo.get(c);
-      const down = info ? info.down : c.y < 24;
-      const stemY = info ? info.beamY : c.y + (down ? 36 : -36);
-      include(c.y - 9, c.y + 9); // 符頭と加線（線幅込み）
-      include(Math.min(c.y, stemY) - 2, Math.max(c.y, stemY) + 2);
-      if (info?.group.length === 1) {
-        const scale = e.grace ? 8.4 : 12;
-        include(stemY - (down ? 3.13 * scale : .1 * scale), stemY + (down ? .2 * scale : 3.21 * scale));
-      }
-      if (e.harmonic) include(c.y - 31); // ○の文字の上端
-      if (e.tie) {
-        const previous = flatCells.slice(0, flatCells.indexOf(c)).reverse().find(p => !p.e.rest);
-        include(Math.max(previous?.y ?? c.y, c.y) + 31);
-      }
-    }
-    for (const [a, z] of b.m.slurs || []) {
-      const p = b.cells.find(c => c.e.eventIndex === a);
-      const q = b.cells.find(c => c.e.eventIndex === z);
-      if (p && q && !p.e.rest && !q.e.rest)
-        include(Math.min(p.y - 17, q.y - 17) - 23);
-    }
-    const graces = b.cells.filter(c => c.e.grace && !c.e.rest);
-    if (graces.length) include(Math.max(...graces.map(c => c.y)) + 30);
-    const f = b.cells.find(c => c.e.eventIndex === b.m.fermataEvent);
-    if (f) {
-      // 休符に付くフェルマータも元データどおり描く。
-      f.fermataY = Math.min((f.e.rest ? 12 : f.y) - 24, -22);
-      include(f.fermataY - 23);
-    }
-  }
-  if (cfg.nextTie) {
-    const n = [...flatCells].reverse().find(c => !c.e.rest);
-    if (n) include(n.y + 31);
-  }
   const firstStopped = flatCells.find(c => !c.e.rest && c.e.finger !== 0);
-  for (const c of flatCells) if (!c.e.rest) {
-    const mk=markFor(c.e)||{};
-    c.fingerSize=(c.e.grace?14:20)*fingerScale;
-    // 自分の音符だけで高さを決める。隣の音や札による押し上げはしない。
-    const info = allInfo.get(c), down = info ? info.down : c.y < 24;
-    const stemY = info ? info.beamY : c.y + (down ? 36 : -36);
-    c.fingerBottom = Math.min(c.y - 11,
-      accidentals.get(c.e) ? c.y - (accidentals.get(c.e) === 'b' ? 21 : 18) : Infinity,
-      down ? Infinity : stemY - 6,
-      c.e.harmonic ? c.y - 33 : Infinity);
-    c.fingerY=c.fingerBottom;
-    c.annotationTop=c.fingerY-c.fingerSize*.9;
-    c.techniqueY=c.annotationTop-5;
-    if(c.e.harmonic||c.e.finger===0) c.annotationTop=c.techniqueY-12;
-    c.badgeTop=c.annotationTop-5-(isShift(c.e)?BADGE_HEIGHT:19);
-    if(isShift(c.e)||c===firstStopped) c.annotationTop=c.badgeTop;
-    include(c.annotationTop);
-  }
-  // 文字と楽譜の実寸から、縦に重なる物どうしの横の必要間隔を足す。
-  // 小節線の両側にも実寸を確保する。幅が足りない段は呼出側で2小節にする。
-  const ctx = document.createElement('canvas').getContext('2d');
-  const rect = (l, r, t, b) => ({l,r,t,b});
-  const textBox = (x, y, value, size, weight=600, family="'Hiragino Sans',sans-serif") => {
-    ctx.font = `${weight} ${size}px ${family}`;
-    const m = ctx.measureText(value);
-    return rect(x-m.width/2-m.actualBoundingBoxLeft,
-      x-m.width/2+m.actualBoundingBoxRight,
-      y-m.actualBoundingBoxAscent, y+m.actualBoundingBoxDescent);
-  };
-  for (const c of flatCells) {
-    c.boxes = [];
-    const add = (...a) => c.boxes.push(rect(...a));
-    if (c.e.rest) { add(-13,18,-10,55); continue; }
-    const e=c.e, mk=markFor(e)||{}, info=allInfo.get(c);
-    const down=info ? info.down : c.y<24;
-    const sy=info ? info.beamY : c.y+(down?36:-36), sx=down?-7.7:7.7;
-    add(-10,10,c.y-8,c.y+8);
-    add(sx-1,sx+1,Math.min(c.y,sy)-1,Math.max(c.y,sy)+1);
-    if(info?.group.length===1) add(sx-1,sx+15,sy-(down?38:2),sy+(down?3:39));
-    if(accidentals.get(e)) add(-25,-12,c.y-18,c.y+15);
-    for(let ly=-SPACE;ly>=c.y-1;ly-=SPACE) add(-15,15,ly-1,ly+1);
-    for(let ly=5*SPACE;ly<=c.y+1;ly+=SPACE) add(-15,15,ly-1,ly+1);
-    if(e.beats===.75||e.beats===1.5) add(10,16,c.y-6,c.y);
-    if(e.harmonic) c.boxes.push(textBox(0,c.y-16,'○',13,400));
-    const hidden=(e.tie && !(measures[0].number===rangeStart && e.eventIndex===0));
-    if(!hidden) {
-      c.boxes.push(textBox(0,c.fingerY,String(e.finger),c.fingerSize,750,'Arial,sans-serif'));
-      if(mk.tilt) c.boxes.push(textBox(c.fingerSize*.3+5,c.fingerY-c.fingerSize*.55,mk.tilt,9,700));
-      const technique=e.harmonic?'◇':e.finger===0?'開放':'';
-      if(technique) c.boxes.push(textBox(0,c.techniqueY,technique,10));
-      // 音名は同じ共通ベースラインに並ぶ。縦位置は段の下端決定後に移す。
-      if(showLabels!==false) c.boxes.push(textBox(0,10000,pitchLabel(e.pitch),labelSize,400));
+  let top, bottom, allInfo, minimum, fits;
+  // 桁で変わる注記の実寸を横配置へ戻し、確定した x で桁を計算する。
+  // 収束した配置だけを書き出す（打切りでずれた符幹を描かない）。
+  for (let pass=0; ; pass++) {
+    top = 0; bottom = 4 * SPACE;
+    const include = (a, b = a) => { top = Math.min(top, a); bottom = Math.max(bottom, b); };
+    allInfo = new Map();
+    for (const b of bounds) {
+      for (const c of b.cells) if (!c.e.rest) c.y = 4 * SPACE - (diatonic(c.e.pitch) - REF) * HALF;
+      b.groups = beamGroupsFor(b.cells);
+      b.info = beamInfoFor(b.groups, 0);
+      for (const [c, info] of b.info) allInfo.set(c, info);
     }
-    if(isShift(e)||c===firstStopped) {
-      const shift=isShift(e), left=shift?shiftLeft(e):0;
-      add(shift?-19-left:-15,shift?19:15,c.badgeTop,c.badgeTop+(shift?BADGE_HEIGHT:19));
-      if(shift) add(-16.5-left,-13.5-left,c.badgeTop+BADGE_HEIGHT,56);
-    }
-    c.shiftLineTop = c.badgeTop + BADGE_HEIGHT;
-  }
-  const gap=2; // 実寸の外端どうしに残す最小の横余白
-  for(const b of bounds) {
-    for(let i=0;i<b.cells.length;i++) {
-      const c=b.cells[i];
-      c.localX = 4 - Math.min(...c.boxes.map(a=>a.l));
-      for(const p of b.cells.slice(0,i)) {
-        let distance=0;
-        for(const a of p.boxes) for(const z of c.boxes)
-          if(a.t < z.b+1 && z.t < a.b+1) distance=Math.max(distance,a.r-z.l+gap);
-        c.localX=Math.max(c.localX,p.localX+distance);
+
+    for (const b of bounds) {
+      for (const c of b.cells) {
+        const e = c.e;
+        if (e.rest) { include(-10, 55); continue; }
+        const info = allInfo.get(c);
+        const down = info ? info.down : c.y < 24;
+        const stemY = info ? info.beamY : down ? Math.max(c.y + 42, 24) : Math.min(c.y - 42, 24);
+        include(c.y - 9, c.y + 9); // 符頭と加線（線幅込み）
+        include(Math.min(c.y, stemY) - 3, Math.max(c.y, stemY) + 3);
+        if (info?.group.length === 1) {
+          const scale = e.grace ? 8.4 : 12;
+          include(stemY - (down ? 3.13 * scale : .1 * scale), stemY + (down ? .2 * scale : 3.21 * scale));
+        }
+        if (e.harmonic) include(c.y - 31); // ○の文字の上端
+        if (e.tie) {
+          const previous = flatCells.slice(0, flatCells.indexOf(c)).reverse().find(p => !p.e.rest);
+          include(Math.max(previous?.y ?? c.y, c.y) + 31);
+        }
+      }
+      for (const [a, z] of b.m.slurs || []) {
+        const p = b.cells.find(c => c.e.eventIndex === a);
+        const q = b.cells.find(c => c.e.eventIndex === z);
+        if (p && q && !p.e.rest && !q.e.rest)
+          include(Math.min(p.y - 17, q.y - 17) - 23);
+      }
+      const graces = b.cells.filter(c => c.e.grace && !c.e.rest);
+      if (graces.length) include(Math.max(...graces.map(c => c.y)) + 30);
+      const f = b.cells.find(c => c.e.eventIndex === b.m.fermataEvent);
+      if (f) {
+        // 休符に付くフェルマータも元データどおり描く。
+        f.fermataY = Math.min((f.e.rest ? 12 : f.y) - 24, -22);
+        include(f.fermataY - 23);
       }
     }
-    b.minimum=Math.max(...b.cells.flatMap(c=>c.boxes.map(a=>c.localX+a.r)))+4;
-  }
-  const minimum=bounds.reduce((n,b)=>n+b.minimum,0);
-  const available=width-RIGHT_PAD-(headW-6);
-  const fits=minimum<=available+.01;
-  // 足りない時も圧縮しない。呼出側が fits を見て曲全体を2小節ずつへ組み直す。
-  const used=Math.max(minimum,Math.min(available,totalWeight*cfg.noteSpacing*1.5));
-  let bx=headW-6;
-  for(const b of bounds) {
-    b.x0=bx;
-    const extra=(used-minimum)*measureWeight(b.m)/totalWeight;
-    const span=b.minimum+extra;
-    for(let i=0;i<b.cells.length;i++) {
-      const c=b.cells[i];
-      c.x=bx+c.localX+extra*(i+.5)/b.cells.length;
-      c.w=span/b.cells.length;
+    if (cfg.nextTie) {
+      const n = [...flatCells].reverse().find(c => !c.e.rest);
+      if (n) include(n.y + 31);
     }
-    bx+=span; b.x1=bx;
+
+    for (const c of flatCells) if (!c.e.rest) {
+      const mk=markFor(c.e)||{};
+      c.fingerSize=(c.e.grace?14:20)*fingerScale;
+      // 自分の音符だけで高さを決める。隣の音や札による押し上げはしない。
+      const info = allInfo.get(c), down = info ? info.down : c.y < 24;
+      const stemY = info ? info.beamY : down ? Math.max(c.y + 42, 24) : Math.min(c.y - 42, 24);
+      c.fingerBottom = Math.min(c.y - 11,
+        accidentals.get(c.e) ? c.y - (accidentals.get(c.e) === 'b' ? 21 : 18) : Infinity,
+        down ? Infinity : stemY - 6,
+        c.e.harmonic ? c.y - 33 : Infinity);
+      c.fingerY=c.fingerBottom;
+      c.annotationTop=c.fingerY-c.fingerSize*.9;
+      c.techniqueY=c.annotationTop-5;
+      if(c.e.harmonic||c.e.finger===0) c.annotationTop=c.techniqueY-12;
+      c.badgeTop=c.annotationTop-5-(isShift(c.e)?BADGE_HEIGHT:19);
+      if(isShift(c.e)||c===firstStopped) c.annotationTop=c.badgeTop;
+      include(c.annotationTop);
+    }
+    // 文字と楽譜の実寸から、縦に重なる物どうしの横の必要間隔を足す。
+    // 小節線の両側にも実寸を確保する。幅が足りない段は呼出側で2小節にする。
+    const ctx = document.createElement('canvas').getContext('2d');
+    const rect = (l, r, t, b) => ({l,r,t,b});
+    const textBox = (x, y, value, size, weight=600, family="'Hiragino Sans',sans-serif") => {
+      ctx.font = `${weight} ${size}px ${family}`;
+      const m = ctx.measureText(value);
+      return rect(x-m.width/2-m.actualBoundingBoxLeft,
+        x-m.width/2+m.actualBoundingBoxRight,
+        y-m.actualBoundingBoxAscent, y+m.actualBoundingBoxDescent);
+    };
+    for (const c of flatCells) {
+      c.boxes = [];
+      const add = (...a) => c.boxes.push(rect(...a));
+      if (c.e.rest) { add(-13,18,-10,55); continue; }
+      const e=c.e, mk=markFor(e)||{}, info=allInfo.get(c);
+      const down=info ? info.down : c.y<24;
+      const sy=info ? info.beamY : down?Math.max(c.y+42,24):Math.min(c.y-42,24), sx=down?-7.08:7.08;
+      add(-10,10,c.y-8,c.y+8);
+      add(sx-1,sx+1,Math.min(c.y,sy)-3,Math.max(c.y,sy)+3);
+      if(info?.group.length===1) add(sx-1,sx+15,sy-(down?38:2),sy+(down?3:39));
+      if(accidentals.get(e)) add(-25,-12,c.y-18,c.y+15);
+      for(let ly=-SPACE;ly>=c.y-1;ly-=SPACE) add(-15,15,ly-1,ly+1);
+      for(let ly=5*SPACE;ly<=c.y+1;ly+=SPACE) add(-15,15,ly-1,ly+1);
+      if(e.beats===.75||e.beats===1.5) add(10,16,c.y-6,c.y);
+      if(e.harmonic) c.boxes.push(textBox(0,c.y-16,'○',13,400));
+      const hidden=(e.tie && !(measures[0].number===rangeStart && e.eventIndex===0));
+      if(!hidden) {
+        c.boxes.push(textBox(0,c.fingerY,String(e.finger),c.fingerSize,750,'Arial,sans-serif'));
+        if(mk.tilt) c.boxes.push(textBox(c.fingerSize*.3+5,c.fingerY-c.fingerSize*.55,mk.tilt,9,700));
+        const technique=e.harmonic?'◇':e.finger===0?'開放':'';
+        if(technique) c.boxes.push(textBox(0,c.techniqueY,technique,10));
+        // 音名は同じ共通ベースラインに並ぶ。縦位置は段の下端決定後に移す。
+        if(showLabels!==false) c.boxes.push(textBox(0,10000,pitchLabel(e.pitch),labelSize,400));
+      }
+      if(isShift(e)||c===firstStopped) {
+        const shift=isShift(e), left=shift?shiftLeft(e):0;
+        add(shift?-19-left:-15,shift?19:15,c.badgeTop,c.badgeTop+(shift?BADGE_HEIGHT:19));
+        if(shift) add(-16.5-left,-13.5-left,c.badgeTop+BADGE_HEIGHT,56);
+      }
+      c.shiftLineTop = c.badgeTop + BADGE_HEIGHT;
+    }
+    const gap=2; // 実寸の外端どうしに残す最小の横余白
+    for(const b of bounds) {
+      for(let i=0;i<b.cells.length;i++) {
+        const c=b.cells[i];
+        c.localX = 4 - Math.min(...c.boxes.map(a=>a.l));
+        for(const p of b.cells.slice(0,i)) {
+          let distance=0;
+          for(const a of p.boxes) for(const z of c.boxes)
+            if(a.t < z.b+1 && z.t < a.b+1) distance=Math.max(distance,a.r-z.l+gap);
+          c.localX=Math.max(c.localX,p.localX+distance);
+        }
+      }
+      b.minimum=Math.max(...b.cells.flatMap(c=>c.boxes.map(a=>c.localX+a.r)))+4;
+    }
+    minimum=bounds.reduce((n,b)=>n+b.minimum,0);
+    const available=width-RIGHT_PAD-(headW-6);
+    fits=minimum<=available+.01;
+    // 足りない時も圧縮しない。呼出側が fits を見て曲全体を2小節ずつへ組み直す。
+    const used=Math.max(minimum,Math.min(available,totalWeight*cfg.noteSpacing*1.5));
+    let bx=headW-6;
+    for(const b of bounds) {
+      b.x0=bx;
+      const extra=(used-minimum)*measureWeight(b.m)/totalWeight;
+      const span=b.minimum+extra;
+      for(let i=0;i<b.cells.length;i++) {
+        const c=b.cells[i];
+        c.x=bx+c.localX+extra*(i+.5)/b.cells.length;
+        c.w=span/b.cells.length;
+      }
+      bx+=span; b.x1=bx;
+    }
+    rightX=bx;
+    const finalInfo = new Map(bounds.flatMap(b => [...beamInfoFor(b.groups,0)]));
+    if ([...allInfo].every(([c,info])=>Math.abs(info.beamY-finalInfo.get(c).beamY)<.001)) break;
+    if (pass>=31) throw new Error('連桁の横配置が収束しません');
   }
-  rightX=bx;
   const barY = 15;
   const staffTop = (barNumbers ? 26 : 5) - top;
   const staffBottom = staffTop + 4 * SPACE;
@@ -369,8 +393,8 @@ export function renderSystem(measures, cfg = {}) {
       const size = e.grace ? 6 : 8.7;
       const info = allInfo.get(c);
       const down = info ? info.down : c.y < staffTop + 24;
-      const stemX = x + (down ? -size + 1 : size - 1);
-      const stemY = info ? info.beamY : c.y + (down ? 36 : -36);
+      const stemX = x + (down ? -0.59 : 0.59) * SPACE;
+      const stemY = info ? info.beamY : down ? Math.max(c.y + 42, staffTop + 24) : Math.min(c.y - 42, staffTop + 24);
       const id = e.id ?? e.targetId;
       const mk = markFor(e) || {};
 
@@ -405,8 +429,8 @@ export function renderSystem(measures, cfg = {}) {
       if (posText && !tieHidden) body += text(x, c.techniqueY, posText, `class="technique-label" text-anchor="middle" font-size="10" font-weight="600" fill="${color}"`);
 
       // 加線
-      for (let ly = staffTop - SPACE; ly >= c.y - 1; ly -= SPACE) body += line(x - 14, ly, x + 14, ly, `class="ledger" stroke="${LEDGER}" stroke-width="1.4"`);
-      for (let ly = staffBottom + SPACE; ly <= c.y + 1; ly += SPACE) body += line(x - 14, ly, x + 14, ly, `class="ledger" stroke="${LEDGER}" stroke-width="1.4"`);
+      for (let ly = staffTop - SPACE; ly >= c.y - 1; ly -= SPACE) body += line(x - 12, ly, x + 12, ly, `class="ledger" stroke="${LEDGER}" stroke-width="1.4"`);
+      for (let ly = staffBottom + SPACE; ly <= c.y + 1; ly += SPACE) body += line(x - 12, ly, x + 12, ly, `class="ledger" stroke="${LEDGER}" stroke-width="1.4"`);
 
       // 臨時記号（小節ごとに状態を戻す）
       const acc = accidental(e.pitch, m.key, accState);
@@ -414,9 +438,9 @@ export function renderSystem(measures, cfg = {}) {
       else if (acc) body += `<path class="accidental" data-note-x="${r2(x)}" d="${acc === '#' ? SHARP_PATH : NATURAL_PATH}" transform="translate(${r2(x - 24)} ${r2(c.y)}) scale(${e.grace ? 8 : 10})" fill="${color}"/>`;
 
       // 音符・符尾
-      body += `<ellipse cx="${r2(x)}" cy="${r2(c.y)}" rx="${size}" ry="${r2(size * 0.68)}" transform="rotate(-20 ${r2(x)} ${r2(c.y)})" fill="${e.beats >= 2 ? '#fffef9' : color}" stroke="${color}" stroke-width="1.8"/>`;
-      body += line(stemX, c.y, stemX, stemY, `class="note-stem" stroke="${color}" stroke-width="2"`);
-      if (e.beats === 0.75 || e.beats === 1.5) body += `<circle cx="${r2(x + 13)}" cy="${r2(c.y - 3)}" r="2.1" fill="${color}"/>`;
+      body += `<path class="notehead" data-x="${r2(x)}" data-y="${r2(c.y)}" d="${e.beats >= 2 ? NOTEHEAD_HALF : NOTEHEAD_BLACK}" transform="translate(${r2(x - .59*SPACE)} ${r2(c.y)}) scale(${SPACE})" fill="${color}"/>`;
+      body += line(stemX, c.y + (down ? 1 : -1)*.168*SPACE, stemX, stemY, `class="note-stem" stroke="${INK}" stroke-width="1.44"`);
+      if (e.beats === 0.75 || e.beats === 1.5) body += `<circle cx="${r2(x + .89*SPACE)}" cy="${r2(c.y - (Math.round((c.y-staffTop)/HALF)%2===0 ? HALF : 0))}" r="2.1" fill="${INK}"/>`;
       if (e.harmonic) body += text(x, c.y - 16, '○', `class="harmonic-symbol" text-anchor="middle" font-size="13" fill="${color}"`);
       if (e.grace) body += line(stemX - 4, stemY + 12, stemX + 8, stemY + 3, `stroke="${color}" stroke-width="1.2"`);
 
@@ -430,22 +454,19 @@ export function renderSystem(measures, cfg = {}) {
     // 連桁と符尾
     for (const group of b.groups) {
       const info = b.info.get(group[0]);
-      const sx = c => c.x + (info.down ? -7.7 : group[0].e.grace ? 5 : 7.7);
+      const sx = c => c.x + (info.down ? -7.08 : 7.08);
       body += '<g class="beam">';
       if (group.length > 1) {
-        body += line(sx(group[0]), info.beamY, sx(group.at(-1)), info.beamY, `stroke="${INK}" stroke-width="4"`);
-        for (let i = 0; i < group.length; i++) {
-          const c = group[i];
-          if (c.e.beats === 0.25 || c.e.grace) {
-            const next = group[i + 1];
-            const prev = group[i - 1];
-            const xx = next && (next.e.beats === 0.25 || next.e.grace)
-              ? sx(next)
-              : prev && (prev.e.beats === 0.25 || prev.e.grace)
-                ? null
-                : sx(c) + (i === 0 ? 10 : -10);
-            if (xx !== null) body += line(sx(c), info.beamY + (info.down ? -6 : 6), xx, info.beamY + (info.down ? -6 : 6), `stroke="${INK}" stroke-width="3"`);
-          }
+        const polygon = (x1,y1,x2,y2) => `<polygon points="${r2(x1)},${r2(y1-3)} ${r2(x2)},${r2(y2-3)} ${r2(x2)},${r2(y2+3)} ${r2(x1)},${r2(y1+3)}" fill="${INK}"/>`;
+        const yAt = c => b.info.get(c).beamY;
+        body += polygon(sx(group[0]),yAt(group[0]),sx(group.at(-1)),yAt(group.at(-1)));
+        for (let i=0;i<group.length;i++) {
+          const c=group[i]; if(c.e.beats!==.25 && !c.e.grace) continue;
+          const next=group[i+1], prev=group[i-1];
+          if(prev && (prev.e.beats===.25 || prev.e.grace)) continue;
+          let end=i; while(group[end+1] && (group[end+1].e.beats===.25 || group[end+1].e.grace)) end++;
+          const off=info.down?-9:9;
+          body+=polygon(sx(c),yAt(c)+off,end>i?sx(group[end]):sx(c)+(i===0?10:-10),end>i?yAt(group[end])+off:yAt(c)+off+(i===0?10:-10)*(yAt(group.at(-1))-yAt(group[0]))/(sx(group.at(-1))-sx(group[0])));
         }
       } else {
         const c = group[0];

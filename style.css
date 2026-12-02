@@ -53,8 +53,8 @@
 #score .highlight-layer{display:none}
 #score .score-note.is-active{filter:none}
 #score .note-wait{stroke:#d98c24;stroke-width:5;stroke-linecap:round}
-#score .score-note.hit>ellipse{fill:#209455;stroke:#168747}
-#score .score-note.miss>ellipse{fill:#dc5047;stroke:#bd302f}
+#score .score-note.hit>.notehead{fill:#209455;stroke:#168747}
+#score .score-note.miss>.notehead{fill:#dc5047;stroke:#bd302f}
 .controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 16px 24px}.controls button{font-size:11px;width:100%;margin:0;padding:11px 5px}.controls #end{grid-column:1/-1;font-size:14px}
 #focusLines,#beam{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:3}
 #focusLines{background:repeating-conic-gradient(from 8deg at 50% 42%,transparent 0deg 9deg,#c7bff966 10deg 10.5deg,transparent 11deg 18deg),#14132a99;transition:opacity .12s}
@@ -72,7 +72,7 @@
 
 .card-score{flex-direction:column;gap:4px}.card-score svg{height:50%;min-height:0;flex:1}.card-score svg{aspect-ratio:auto}.mini svg{width:100%;height:60px}.mini b{display:block;height:24px;overflow:hidden}.mini small{font-size:9px}
 
-#score .score-note>ellipse{fill:#283b31;stroke:#283b31}#score .score-note.hit>ellipse{fill:#209455;stroke:#168747}#score .score-note.miss>ellipse{fill:#dc5047;stroke:#bd302f}
+#score .score-note.hit>.notehead{fill:#209455;stroke:#168747}#score .score-note.miss>.notehead{fill:#dc5047;stroke:#bd302f}
 
 #chips button:disabled{opacity:.3;cursor:default}
 
@@ -82,3 +82,75 @@
 .controls.finished #retry{grid-column:1;grid-row:2}
 .controls.finished #example{grid-column:2;grid-row:2}
 .controls.finished #back{grid-column:1/-1}
+/* R5: one-tap opening stage. The result sits above the fading backdrop. */
+#tearLine{display:none}
+#openingStage{position:fixed;inset:0;z-index:50;background:radial-gradient(circle,#221c38,#07060c);overflow:hidden;touch-action:manipulation;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#openingStage[hidden]{display:none;pointer-events:none}
+#openingStage.light{pointer-events:none;animation:stage-light calc(300ms * var(--motion,1)) forwards}
+@keyframes stage-light{to{opacity:0}}
+#reveal.onstage{z-index:51}
+#confetti,#flash{z-index:55}
+.stage-pack-slot{position:absolute;inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:grid;place-items:center;animation:stage-enter calc(220ms * var(--motion,1)) ease-out both}
+@keyframes stage-enter{from{transform:translate(var(--start-x),var(--start-y)) scale(var(--start-scale))}to{transform:translate(0,0) scale(1)}}
+.stage-pack{width:min(64vw,300px,32.99vh);height:auto;aspect-ratio:206/387;transform:rotate(-3deg);animation:stage-rumble calc(110ms * var(--motion,1)) infinite alternate;filter:drop-shadow(0 0 var(--glow-size,0px) var(--glow,transparent))}
+@keyframes stage-rumble{from{transform:translateX(calc(-1 * var(--a))) rotate(-3.5deg)}to{transform:translateX(var(--a)) rotate(-2.5deg)}}
+.stage-pack.pulse .film{animation:level-bounce calc(250ms * var(--motion,1))}
+@keyframes level-bounce{50%{transform:scale(1.04)}}
+.stage-pack.rainbow-glow{animation:stage-rumble calc(110ms * var(--motion,1)) infinite alternate,rainbow-glow calc(1s * var(--motion,1)) linear infinite}
+@keyframes rainbow-glow{0%,100%{filter:drop-shadow(0 0 var(--glow-size) #ff98d6)}33%{filter:drop-shadow(0 0 var(--glow-size) #ffe89a)}66%{filter:drop-shadow(0 0 var(--glow-size) #9aeeff)}}
+#openingStage .ring{position:absolute;left:50%;top:50%;width:50vw;aspect-ratio:1;border:3px solid var(--rarity);border-radius:50%;opacity:0;pointer-events:none}
+.rays,.shade{position:absolute;inset:-50%;opacity:0;pointer-events:none}
+.rays{background:repeating-conic-gradient(from 0deg,transparent 0deg 8deg,#ffffff55 8.2deg 8.6deg,transparent 9deg 18deg)}
+#openingStage[data-star="5"] .rays{background:conic-gradient(#ffb6dc44,#ffe99a44,#a6f4ff44,#ffb6dc44);mask:repeating-conic-gradient(transparent 0deg 8deg,#000 8.2deg 8.6deg,transparent 9deg 18deg)}
+.focused .rays{opacity:1;animation:rays calc(300ms * var(--motion,1)) infinite steps(4)}
+@keyframes rays{to{transform:rotate(5deg)}}
+.focused .shade{opacity:1;background:radial-gradient(circle,transparent 8%,#000b 42%)}
+.peak .stage-pack{animation:none;transform:rotate(-3deg) scale(1.07)}
+.peak .stage-pack.rainbow-glow{animation:rainbow-glow calc(1s * var(--motion,1)) linear infinite paused}
+.peak .rays{animation-play-state:paused}
+.tear .stage-pack{animation:none;transform:rotate(-3deg)}
+.tear .stage-pack .film{animation:stage-drop calc(200ms * var(--motion,1)) forwards}
+@keyframes stage-drop{to{transform:translateY(55vh) rotate(6deg) scale(.95);opacity:0}}
+.stage-tear-top{position:absolute;inset:0;clip-path:inset(0 0 91.5% 0);transform-origin:90% 8.5%;pointer-events:none}
+.tear .stage-tear-top{animation:stage-top calc(200ms * var(--motion,1)) forwards}
+@keyframes stage-top{to{transform:translate(120px,-170px) rotate(45deg);opacity:0}}
+.mouth-light{position:absolute;top:8.5%;left:50%;width:140%;aspect-ratio:1;opacity:0;pointer-events:none;background:radial-gradient(ellipse,#fff 0%,var(--rarity) 22%,transparent 66%);transform:translate(-50%,-50%) scale(.1)}
+.tear .mouth-light{animation:mouth-burst calc(200ms * var(--motion,1)) forwards}
+@keyframes mouth-burst{25%{opacity:1}to{transform:translate(-50%,-50%) scale(2);opacity:0}}
+.rarity-title{display:none;position:absolute;inset:0;place-items:center;font-size:clamp(64px,20vw,120px);letter-spacing:-.12em;font-weight:900;white-space:nowrap;color:var(--rarity);text-shadow:0 0 25px var(--rarity)}
+.title .rarity-title{display:grid}
+
+/* Scale individual text independently of the small stage shake. */
+.title .rarity-title{animation:title-slam calc(140ms * var(--motion,1)) cubic-bezier(.2,1.6,.4,1)}
+@keyframes title-slam{from{scale:2.6}to{scale:1}}
+#openingStage[data-star="5"] .rarity-title{background:linear-gradient(110deg,#ff97d3 15%,#fff1a1 40%,#9eecff 65%,#eabfff 85%);background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 12px #eabfff)}
+/* Use a text span so gradient bounds follow the stars rather than the viewport. */
+.rarity-title span{display:block}
+.card{overflow:hidden}
+.r5-hit{transform:scale(var(--entrance-scale));filter:brightness(var(--entrance-brightness))}
+.r5-hit.r5-release{animation:card-entrance calc(500ms * var(--motion,1)) cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes card-entrance{to{transform:scale(1);filter:brightness(1)}}
+.r5-hit[data-star="1"]{transform:translateY(16px);filter:none}
+.r5-hit.r5-release[data-star="1"]{animation:card-small calc(260ms * var(--motion,1)) ease-out forwards}
+@keyframes card-small{to{transform:translateY(0)}}
+.r5-hit.r5-release[data-star="5"]{animation:card-five calc(500ms * var(--motion,1)) forwards}
+@keyframes card-five{0%{transform:scale(var(--entrance-scale));filter:brightness(2.4)}55%{transform:scale(.93);filter:brightness(1)}78%{transform:scale(1.035)}100%{transform:scale(1);filter:brightness(1)}}
+.r5-hit::after{content:"";position:absolute;inset:-50%;pointer-events:none;background:linear-gradient(115deg,transparent 42%,#fffc 49%,transparent 55%);transform:translateX(-110%);animation:card-sheen calc(1500ms * var(--motion,1)) calc(400ms * var(--motion,1)) forwards}
+@keyframes card-sheen{to{transform:translateX(110%)}}
+.r5-hit .new{transform-origin:100% 0;animation:new-pop calc(550ms * var(--motion,1)) var(--new-delay) both}
+@keyframes new-pop{0%{transform:scale(1);opacity:0}1%{opacity:1}45%{transform:scale(1.9) rotate(-8deg)}100%{transform:scale(1);opacity:1}}
+#score .score-note>.notehead,#score .score-note.hit>.notehead,#score .score-note.miss>.notehead{stroke:none}
+@media(prefers-reduced-motion:reduce){
+ #openingStage .rays,#openingStage .shade{display:none}
+ #openingStage .stage-pack{animation:none!important}
+ #openingStage.light{animation-duration:105ms!important}
+ #openingStage .stage-pack-slot{animation-duration:77ms!important}
+ .tear .stage-pack .film,.tear .stage-tear-top,.tear .mouth-light{animation-duration:70ms!important}
+ .title .rarity-title{animation-duration:49ms!important}
+ .r5-hit.r5-release{animation-duration:175ms!important}
+ .r5-hit.r5-release[data-star="1"]{animation-duration:91ms!important}
+ .r5-hit::after{animation-duration:525ms!important}
+ .r5-hit .new{animation-duration:192.5ms!important}
+}
+
+#openingStage.light{animation-duration:calc(200ms * var(--motion,1))}
