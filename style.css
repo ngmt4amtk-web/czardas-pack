@@ -84,7 +84,7 @@
 .controls.finished #back{grid-column:1/-1}
 /* R5: one-tap opening stage. The result sits above the fading backdrop. */
 #tearLine{display:none}
-#openingStage{position:fixed;inset:0;z-index:50;background:radial-gradient(circle,#221c38,#07060c);overflow:hidden;touch-action:manipulation;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#openingStage{position:fixed;inset:0;z-index:50;background:radial-gradient(circle,#221c38,#07060c);overflow:hidden;touch-action:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #openingStage[hidden]{display:none;pointer-events:none}
 #openingStage.light{pointer-events:none;animation:stage-light calc(300ms * var(--motion,1)) forwards}
 @keyframes stage-light{to{opacity:0}}
@@ -154,3 +154,24 @@
 }
 
 #openingStage.light{animation-duration:calc(200ms * var(--motion,1))}
+
+/* R6: the cut remains attached to the stage pack. */
+.stage-cut{position:absolute;left:0;right:0;top:8.5%;height:1px;border-top:1.5px dashed #6e6574cc;pointer-events:none}
+.cut-line{position:absolute;left:0;top:-1px;width:calc(var(--cut-progress)*100%);height:3px;background:var(--glow,#fff);box-shadow:0 0 8px 2px var(--glow,#fff)}
+.leftward .cut-line{left:auto;right:0}
+.cut-tip,.cut-guide{position:absolute;left:calc(var(--cut-progress,0)*100%);top:0;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 18px 4px var(--glow,#fff);transform:translate(-50%,-50%)}
+.cut-guide:before{content:'';position:absolute;right:8px;top:3px;width:40px;height:6px;background:linear-gradient(90deg,transparent,#fff);border-radius:50%}
+.leftward .cut-guide:before{right:auto;left:8px;background:linear-gradient(270deg,transparent,#fff)}
+.leftward .cut-tip,.leftward .cut-guide{left:calc((1 - var(--cut-progress))*100%)}
+.cut-tip{opacity:0}.cut-touched .cut-tip{opacity:1}
+.cut-guide{animation:cut-guide 1.8s linear infinite}.cut-touched .cut-guide{animation:guide-blink 1s infinite}.cut-active .cut-guide,.cut-complete .cut-guide{display:none}
+@keyframes cut-guide{0%{left:0}66.6%,100%{left:100%}}@keyframes guide-blink{50%{opacity:.15}}
+.cut-leak{position:absolute;top:calc(8.5% - 34px);left:0;width:calc(var(--cut-progress,0)*100%);height:48px;background:linear-gradient(transparent,var(--glow,#fff) 62%,#fff 72%,transparent);filter:blur(6px);opacity:min(1,calc(.35 + var(--cut-progress,0)*2));pointer-events:none}
+.leftward .cut-leak{left:auto;right:0}
+.stage-pack .stage-tear-top{transform-origin:100% 8.5%;transform:translateY(calc(var(--cut-progress,0)*-5px)) rotate(calc(var(--cut-progress,0)*10deg))}
+.leftward .stage-tear-top{transform-origin:0 8.5%;transform:translateY(calc(var(--cut-progress,0)*-5px)) rotate(calc(var(--cut-progress,0)*-10deg))}
+.cut-spark{position:absolute;top:0;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 4px 2px var(--glow,#fff),0 0 10px 3px var(--glow,#fff)}
+.cut-complete .cut-line{animation:cut-flash 120ms ease-out}
+@keyframes cut-flash{from{height:5px;filter:brightness(2);box-shadow:0 0 18px 5px var(--glow,#fff)}to{height:3px}}
+.cut-hint{position:absolute;top:calc(50% + min(32vw, 150px, 16.495vh) * 1.88 + 18px);color:white;text-align:center;font-weight:bold;white-space:nowrap}.cut-touched .cut-hint{display:none}
+.leftward.tear .stage-tear-top{animation-name:stage-top-left}@keyframes stage-top-left{to{transform:translate(-120px,-170px) rotate(-45deg);opacity:0}}

@@ -43,19 +43,19 @@ function haptic(ms){try{navigator.vibrate?.(ms)}catch{}}
 function advance(p){progress=Math.max(0,Math.min(1,p));let pack=$('#pack');pack.style.setProperty('--progress',progress);let target=star(current)<=2?0:Math.min(star(current)-1,FX.thresholds.filter(t=>p>=t).length);while(level<target){level++;Sound.level(level);haptic(8);pack.classList.add('level-up');setTimeout(()=>pack.classList.remove('level-up'),FX.levelPulse)}pack.style.setProperty('--glow',FX.colors[level]);pack.style.setProperty('--rumble',`${progress*star(current)*.65}px`);pack.classList.toggle('tearing',p>0&&p<.88);$('#app').classList.toggle('intense',star(current)>=4&&p>.7);}
 function flash(s=5){if(reduced.matches)return;const el=$('#flash');el.getAnimations().forEach(a=>a.cancel());const peak=[0,.35,.5,.7,.92,.96][s]||.9,dur=[0,170,210,280,400,460][s]||400;el.animate([{background:'#fff',opacity:peak},{background:'#fff',opacity:peak*.55,offset:.35},{background:'#fff',opacity:0}],{duration:dur,easing:'ease-out'})}
 
-let openingEpoch=0, skipOpening=false, openingWake=null, lastPackBox=null;
-const stageTimers=new Set();
+let openingEpoch=0, skipOpening=false, openingWake=null, lastPackBox=null, cutPointer=null, cutState=null, cutEvents=[], cutDownId=null, swallowClick=false;
+const stageTimers=new Set(), stageDones=new Set();
 const stageTime=ms=>ms*(reduced.matches?.35:1);
 function stageLater(fn,ms,epoch){const id=setTimeout(()=>{stageTimers.delete(id);if(epoch===openingEpoch)fn()},stageTime(ms));stageTimers.add(id);}
 function stageWait(ms,epoch,skippable=false){return new Promise(resolve=>{
- const done=()=>{clearTimeout(id);stageTimers.delete(id);if(openingWake===done)openingWake=null;resolve()};
- const id=setTimeout(done,stageTime(ms));stageTimers.add(id);
+ const done=()=>{clearTimeout(id);stageTimers.delete(id);stageDones.delete(done);if(openingWake===done)openingWake=null;resolve()};
+ const id=setTimeout(done,stageTime(ms));stageTimers.add(id);stageDones.add(done);
  if(skippable)openingWake=done;
  if(epoch!==openingEpoch)done();
 })}
 function cancelOpening(){
- const wasOpening=opening;openingEpoch++;opening=false;skipOpening=false;openingWake?.();openingWake=null;
- for(const id of stageTimers)clearTimeout(id);stageTimers.clear();Sound.stopAll();clearConfetti();
+ const wasOpening=opening;const stageNode=$('#openingStage');if(stageNode.hasPointerCapture?.(cutPointer?.id))stageNode.releasePointerCapture(cutPointer.id);cutPointer=null;cutState=null;cutDownId=null;swallowClick=false;openingEpoch++;opening=false;skipOpening=false;openingWake?.();openingWake=null;
+ for(const id of stageTimers)clearTimeout(id);stageTimers.clear();for(const d of [...stageDones])d();Sound.stopAll();clearConfetti();
  const stage=$('#openingStage');stage.hidden=true;stage.className='';stage.querySelector('.stage-pack-slot').innerHTML='';
  for(const el of [stage,$('#reveal'),$('#card'),$('#flash')])el.getAnimations({subtree:true}).forEach(a=>a.cancel());
  $('#reveal').classList.remove('onstage');$('#card').classList.remove('r5-hit','r5-release','r5-finish');
@@ -77,29 +77,43 @@ async function autoOpen(){
  const original=$('#pack'),box=original.getBoundingClientRect();
  if(box.width)lastPackBox={left:box.left,top:box.top,width:box.width,height:box.height};
  const origin=lastPackBox||{left:innerWidth/2-103,top:innerHeight/2-193.5,width:206,height:387};
- const clone=original.cloneNode(true);clone.removeAttribute('id');clone.querySelector('#tearTop')?.classList.add('stage-tear-top');clone.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));clone.className='pack stage-pack'+(selected===0?' rainbow':'');
+ const clone=original.cloneNode(true);clone.removeAttribute('id');clone.querySelector('#tearTop')?.classList.add('stage-tear-top');clone.querySelector('#tearLine')?.remove();clone.querySelector('#tearGlow')?.remove();clone.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));clone.className='pack stage-pack'+(selected===0?' rainbow':'');
  const mouth=document.createElement('div');mouth.className='mouth-light';clone.append(mouth);
  const slot=stage.querySelector('.stage-pack-slot');slot.innerHTML='';slot.append(clone);
  const dest=clone.getBoundingClientRect(),centerX=dest.left+dest.width/2,centerY=dest.top+dest.height/2;
  slot.style.setProperty('--start-x',`${origin.left+origin.width/2-centerX}px`);slot.style.setProperty('--start-y',`${origin.top+origin.height/2-centerY}px`);slot.style.setProperty('--start-scale',origin.width/clone.offsetWidth);
- clone.style.setProperty('--a',`${s===1?1:2}px`);stage.classList.add('enter');
- const start=performance.now(),tearDuration=Math.min(200,durations[s]*.4),tearAt=durations[s]-tearDuration,peakAt=tearAt-holds[s],count=levels[s];let next=0,lastRub=0;
- // Start at the lower rarity colour, then finish at the card's own colour.
- const levelTimes=Array.from({length:count+1},(_,i)=>durations[s]*.16+(peakAt-Math.min(350,peakAt*.22)-durations[s]*.16)*i/Math.max(1,count));
- while(performance.now()-start<peakAt*factor&&!skipOpening&&epoch===openingEpoch){
-  const t=(performance.now()-start)/factor;
-  if(count&&next<=count&&t>=levelTimes[next]){
-   const step=next++,colorIndex=s-count-1+step;
-   clone.style.setProperty('--glow',FX.colors[colorIndex]);clone.style.setProperty('--glow-size',`${step*6+4}px`);clone.style.setProperty('--a',`${1+step*1.7}px`);
-   clone.classList.remove('pulse');void clone.offsetWidth;clone.classList.add('pulse');
-   const ring=stage.querySelector('.ring');ring.style.setProperty('--rarity',FX.colors[colorIndex]);ring.animate([{opacity:1,transform:'translate(-50%,-50%) scale(.3)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.5)'}],{duration:500*factor});
-   Sound.level(step===count?4:step+1);
-   if(step===count){if(s===5)clone.classList.add('rainbow-glow');if(s>=4){stage.classList.add('focused');Sound.swell()}}
-   if(!/iPhone|iPad|iPod/.test(navigator.userAgent))haptic([0,0,12,18,30,60][s]);
-  }
-  if(t-lastRub>=Math.max(55,130-Math.max(0,next-1)*15)){Sound.rub();lastRub=t}
-  await stageWait(16,epoch,true);
+ clone.style.setProperty('--a','0.6px');stage.classList.add('enter');stage.tabIndex=0;stage.focus({preventScroll:true});
+ const cut=document.createElement('div');cut.className='stage-cut';cut.innerHTML='<div class="cut-line"></div><div class="cut-tip"></div><div class="cut-guide"></div>';clone.append(cut);
+ const leak=document.createElement('div');leak.className='cut-leak';clone.insertBefore(leak,clone.querySelector('.stage-tear-top'));
+ const hint=document.createElement('div');hint.className='cut-hint';hint.textContent='上のふちを 指でなぞって あける';slot.append(hint);
+ const count=levels[s], thresholds=[[],[],[],[.55],[.4,.75],[.3,.55,.8]][s],tearDuration=Math.min(200,durations[s]*.4);
+ cutEvents=[];const state=cutState={progress:0,dir:0,touched:false,finished:false,level:0,lastLevel:0,events:cutEvents,distance:0,vibration:0,auto:null};
+ function levelUp(step){
+  const colorIndex=s-count-1+step;clone.style.setProperty('--glow',FX.colors[colorIndex]);clone.style.setProperty('--glow-size',`${step*6+4}px`);
+  clone.classList.remove('pulse');void clone.offsetWidth;clone.classList.add('pulse');
+  const ring=stage.querySelector('.ring');ring.style.setProperty('--rarity',FX.colors[colorIndex]);ring.animate([{opacity:1,transform:'translate(-50%,-50%) scale(.3)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.5)'}],{duration:500*factor});
+  if(step){Sound.level(step===count?4:step+1);state.events.push(performance.now());state.lastLevel=performance.now()}
+  if(count&&step===count){if(s===5)clone.classList.add('rainbow-glow');if(s>=4){stage.classList.add('focused');Sound.swell()}}
  }
+ function touch(){if(state.touched)return;state.touched=true;state.lastLevel=performance.now();stage.classList.add('cut-touched');levelUp(0)}
+ function update(p){state.progress=Math.min(1,Math.max(state.progress,p));clone.style.setProperty('--cut-progress',state.progress);clone.style.setProperty('--a',`${.6+state.progress*(1+s*.9-.6)}px`);stage.dataset.progress=state.progress;while(state.progress-state.vibration>=.08){state.vibration+=.08;haptic(6)}}
+ function sparks(){if(reduced.matches)return;for(let i=0;i<2;i++){if(cut.querySelectorAll('.cut-spark').length>=40)break;const el=document.createElement('i');el.className='cut-spark';el.style.left=`${(state.dir<0?1-state.progress:state.progress)*100}%`;cut.append(el);const dx=(Math.random()-.5)*55,dy=-20-Math.random()*20;el.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.3)`,opacity:0}],{duration:350,easing:'ease-out'}).onfinish=()=>el.remove()}}
+ function animateCut(ms){if(state.auto||state.finished)return;touch();const from=state.progress,start=performance.now();state.auto={from,start,ms}}
+ function finish(){if(state.finished)return;state.finished=true;state.auto=null;update(1);stage.classList.add('cut-complete');Sound.snip();if(cutPointer){try{stage.releasePointerCapture(cutPointer.id)}catch{}cutPointer=null}}
+ stage.onpointerdown=e=>{if(state.finished||state.auto||cutPointer)return;const r=clone.getBoundingClientRect(),y=r.top+r.height*.085;if(e.clientX<r.left-30||e.clientX>r.right+30||Math.abs(e.clientY-y)>70)return;haptic(10);touch();cutDownId=e.pointerId;cutPointer={id:e.pointerId,x:e.clientX,start:e.clientX,time:performance.now(),speed:0};stage.setPointerCapture(e.pointerId);stage.classList.add('cut-active')};
+ stage.onpointermove=e=>{if(!cutPointer||cutPointer.id!==e.pointerId)return;const now=performance.now(),dx=e.clientX-cutPointer.x,dt=Math.max(1,now-cutPointer.time);cutPointer.speed=dx/dt;cutPointer.x=e.clientX;cutPointer.time=now;if(!state.dir&&Math.abs(e.clientX-cutPointer.start)>=6){state.dir=Math.sign(e.clientX-cutPointer.start);state.justDirected=true;cut.classList.toggle('leftward',state.dir<0);stage.classList.toggle('leftward',state.dir<0)}if(state.dir){const d=Math.max(0,(state.justDirected?e.clientX-cutPointer.start:dx)*state.dir);state.justDirected=false;state.distance+=d;if(d>0){const box=cut.getBoundingClientRect(),pos=(state.dir>0?e.clientX-box.left:box.right-e.clientX)/box.width;update(Math.max(state.progress,Math.min(1,pos)))}while(state.distance>=10){Sound.cut(state.progress);sparks();state.distance-=10}if(state.progress>=.92)animateCut(140)}};
+ function release(e,cancelled=false){if(!cutPointer||cutPointer.id!==e.pointerId)return;const fresh=performance.now()-cutPointer.time<=80,speed=cutPointer.speed*(state.dir||1);cutPointer=null;stage.classList.remove('cut-active');if(!cancelled&&fresh&&state.progress>=.35&&speed>=1.2)animateCut(140)}
+ stage.onpointerup=e=>release(e);stage.onpointercancel=e=>release(e,true);
+ stage.onkeydown=e=>{if(!state.finished&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(!state.dir)state.dir=1;animateCut(700)}};
+ while(epoch===openingEpoch){
+  const now=performance.now();if(state.auto){const a=state.auto;update(a.from+(1-a.from)*Math.min(1,(now-a.start)/a.ms));if(now-a.start>=a.ms)finish()}
+  if(state.level<count&&state.progress>=thresholds[state.level]&&now-state.lastLevel>=300){state.level++;levelUp(state.level)}
+  if(state.finished&&state.level===count)break;
+  await stageWait(16,epoch);
+ }
+ cutState=null;
+ if(epoch!==openingEpoch)return;
+ await stageWait(120,epoch);
  if(epoch!==openingEpoch)return;
  if(!skipOpening&&holds[s]){stage.classList.add('peak');Sound.stopAll();await stageWait(holds[s],epoch,true)}
  if(epoch!==openingEpoch)return;
@@ -124,7 +138,11 @@ async function autoOpen(){
  // Keep the one-shot sheen and NEW animations alive until they finish.
  stageLater(()=>{card.classList.remove('r5-hit','r5-release');card.classList.add('r5-finish')},Math.max(0,1900-hold-lock),epoch);
 }
-$('#openingStage').onclick=()=>{skipOpening=true;openingWake?.()};
+// The finger that just cut the pack must not also skip the payoff when it lifts.
+// Only the click that comes from the cutting finger is swallowed; any new touch clears it.
+window.addEventListener('pointerdown',()=>{swallowClick=false},true);
+for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{if(e.pointerId===cutDownId){cutDownId=null;swallowClick=type==='pointerup'}},true);
+$('#openingStage').onclick=()=>{if(swallowClick){swallowClick=false;return}if(!cutState&&cutDownId===null){skipOpening=true;openingWake?.()}};
 window.addEventListener('popstate',()=>{if(opening){cancelOpening();stop(true);show('select');renderSelect()}});
 $('#open').onclick=()=>autoOpen();
 $('#pack').onpointerdown=()=>autoOpen();
@@ -166,4 +184,4 @@ $('#motionPermission').onclick=async()=>{try{let api=window.DeviceOrientationEve
 $('#settingsOpen').onclick=()=>$('#settings').showModal();for(let k of ['accuracy','sensitivity','speed']){$('#'+k).value=settings[k];$('#'+k).onchange=e=>{settings[k]=e.target.value;save('settings',settings)}}
 $('#progress').onclick=()=>{if(opening)return;$('#list').innerHTML=group().etudes.map(n=>{let e=byNo.get(n),r=records[n];return `<button type="button" data-no="${n}">No.${String(n).padStart(2,'0')}　${esc(e.title)}　${'★'.repeat(star(e))}　${r?.passed?'合格':''} ${r?`${r.best}点`:''}</button>`}).join('');$('#catalog').showModal()};$('#list').onclick=e=>{let b=e.target.closest('[data-no]');if(!b||opening)return;current=byNo.get(+b.dataset.no);$('#catalog').close();startPractice()};
 renderSelect();
-window.__test={debug(){if(!analyser)return null;let b=new Float32Array(2048);analyser.getFloatTimeDomainData(b);return {...yin(b,ctx.sampleRate),rate:ctx.sampleRate,state:ctx.state}},build,scoreHTML,etudes,groups,byNo,FX,select(n){selected=n;renderSelect()},choose(n){current=byNo.get(n);renderCard(false);show('reveal')},startPractice,beginListen,finishResult,get trace(){return meterTrace},get noteStates(){return noteStates},get state(){return {phase,index,matched,total:notes.length,current:current?.no,opening,voices:voices.length,micLive:!!stream?.getTracks().some(t=>t.readyState==='live'),settings:{...settings}}}};
+window.__test={debug(){if(!analyser)return null;let b=new Float32Array(2048);analyser.getFloatTimeDomainData(b);return {...yin(b,ctx.sampleRate),rate:ctx.sampleRate,state:ctx.state}},build,scoreHTML,etudes,groups,byNo,FX,select(n){selected=n;renderSelect()},choose(n){current=byNo.get(n);renderCard(false);show('reveal')},startPractice,beginListen,finishResult,get trace(){return meterTrace},get noteStates(){return noteStates},get state(){return {phase,index,matched,total:notes.length,current:current?.no,opening,cutProgress:cutState?.progress,cutEvents:cutEvents,voices:voices.length,micLive:!!stream?.getTracks().some(t=>t.readyState==='live'),settings:{...settings}}}};
